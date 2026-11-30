@@ -366,7 +366,7 @@ function pdfKit(h,o={}){
     doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...C_MUT); doc.text(EMPRESA.nome,W/2,y+9.5,{align:'center'});
     if(linha2) doc.text(doc.splitTextToSize(linha2,W-2*M)[0],W/2,y+14,{align:'center'}); return y+18; };
   K.finish=async(title,fname)=>{
-    window.XPA_PDF_INFO={h, titulo:title, arquivo:fname};
+    window.XPA_PDF_INFO={h, titulo:title, arquivo:fname, painel:window.__XPA_PAINEL||null}; window.__XPA_PAINEL=null; /* v4.9 */
     let semArt=false; if(!o.rotulo && typeof ANEXOS!=='undefined') for(const [k,t] of anexosAtivos()){ const ids=(h&&h[k])||[]; const Ps=[]; for(const id of ids){ const P=await getPhoto(id); if(P) Ps.push(P); }
       doc.addPage(); let y=22; TOC.push({t,p:doc.getNumberOfPages()}); y=K.band(t,y);
       if(k==='anexArt'&&(h.artNum||h.artData)){ y=K.para(`ART nº ${h.artNum||'—'}${h.artData?' · registrada em '+fmtDate(h.artData):''} · Responsável técnico: ${h.resp||RESP_PADRAO}`,y,{bold:true,size:9.5,color:C_NAVY}); }

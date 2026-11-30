@@ -248,8 +248,8 @@ function criarModuloChecklist(cfg){
   function montarPlano(eqs,res){
     const eqName=(e,i)=>`${i+1}. ${eqTitle(e)}`; const plano=[];
     eqs.forEach((e,i)=>{ const T=TIPOS[e.tipo]; const temTag=!!(e.d.tag||'').trim();
-      for(const it of T.items){ const r=(e.items||{})[it[0]]; if(!r||(r.s!=='NC'&&r.s!=='A')) continue; plano.push({eq:eqName(e,i),eqPdf:eqNomePdf(e,i),temTag,tipo:T.nome,item:it[1],st:r.s,sev:r.s==='NC'?(r.sev||it[3]):'C',obs:limpa(r.obs)}); }
-      for(const x of res[i].medBad) plano.push({eq:eqName(e,i),eqPdf:eqNomePdf(e,i),temTag,tipo:T.nome,item:`${x.label}: ${x.val} (limite ${x.lim})`,st:x.st==='nc'?'NC':'A',sev:x.st==='nc'?'B':'C',obs:'Medição fora do limite de referência.'});
+      for(const it of T.items){ const r=(e.items||{})[it[0]]; if(!r||(r.s!=='NC'&&r.s!=='A')) continue; plano.push({eq:eqName(e,i),eqPdf:eqNomePdf(e,i),temTag,tipo:T.nome,item:it[1],st:r.s,sev:r.s==='NC'?(r.sev||it[3]):'C',obs:limpa(r.obs),tag:(e.d.tag||'').trim(),norma:it[2]||'',fotos:(r.photos||[]).slice()}); }
+      for(const x of res[i].medBad) plano.push({eq:eqName(e,i),eqPdf:eqNomePdf(e,i),temTag,tipo:T.nome,item:`${x.label}: ${x.val} (limite ${x.lim})`,st:x.st==='nc'?'NC':'A',sev:x.st==='nc'?'B':'C',obs:'Medição fora do limite de referência.',tag:(e.d.tag||'').trim(),norma:'',fotos:[]});
     });
     const sevRank={A:0,B:1,C:2}; plano.sort((a,b)=>sevRank[a.sev]-sevRank[b.sev]); return plano;
   }
@@ -390,6 +390,11 @@ function criarModuloChecklist(cfg){
     y=para(tx.consideracoes||'Recomenda-se a execução das ações de severidade A de imediato, a programação das de severidade B para a próxima parada e a repetição desta inspeção em periodicidade anual, ou conforme o plano de manutenção da instalação e a criticidade do processo atendido.',y);
     K.assinatura(y, cfg.assinLinha?cfg.assinLinha(h):'');
     const fname=`${slug(tx.arquivo||tx.titulo)}_${(h.numero?slug(h.numero)+'_':'')}${slug(h.cliente||'cliente')}_${h.data||''}.pdf`;
+    /* v4.9: pendências e serviço do painel da Área do Cliente (lidos pelo area-cliente.js ao publicar) */
+    window.__XPA_PAINEL={modulo:cfg.k, pend:plano.map(p=>({tag:p.tag, equipamento:p.tipo, item:p.item, norma:p.norma, descricao:p.obs, sev:p.sev, fotos:p.fotos||[]})),
+      /* índice de conformidade (itens C / avaliados) e resultado de cada equipamento – gráficos do painel */
+      ind:{c:res.reduce((t,r)=>t+(r.n.C||0),0), a:res.reduce((t,r)=>t+(r.n.A||0),0), nc:res.reduce((t,r)=>t+(r.n.NC||0),0),
+        equipamentos:eqs.map((e,i)=>({tag:(e.d.tag||'').trim()||eqNomePdf(e,i), tipo:(TIPOS[e.tipo]||{}).nome||'', res:res[i].k}))}};
     await K.finish(tx.titulo,fname);
   }
 

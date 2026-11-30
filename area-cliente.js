@@ -1,4 +1,6 @@
 /* ======================= ÁREA DO CLIENTE (site XPA – Locaweb) =======================
+   v4.9 (30/11/2026): envia também o serviço do semáforo, a validade, o nº da ART, as pendências com fotos
+   e os indicadores (índice de conformidade e resultado de cada equipamento).
    Publica o PDF gerado pelo app direto na Área do Cliente (banco MySQL da Locaweb),
    na empresa escolhida, com aviso por e-mail opcional.
    - Configuração (endereço da API e chave) fica só neste aparelho (localStorage).
@@ -7,6 +9,26 @@
 (function(){
 const CFG_KEY='xpa_area_cliente', CACHE_EMP='xpa_area_cliente_empresas', URL_PADRAO='https://www.xpaengenharia.com.br/cliente/api.php';
 const TIPOS={ensaio:'Relatório de ensaios', manutencao:'Relatório de manutenção', preditiva:'Inspeção preditiva', laudo:'Laudo', estudo:'Estudo técnico', art:'ART', certificado:'Certificado de calibração', outro:'Outro'};
+/* v4.9 – painel de serviços recorrentes (semáforo) */
+const CATS={'':'— não atualizar o semáforo —', nr10:'NR-10 (PIE / Inspeção)', spda:'SPDA (NBR 5419)', estudos:'Estudos elétricos (Seletividade / Arc Flash)', preventiva:'Preventiva da subestação'};
+const CAT_MESES={nr10:12, spda:12, estudos:60, preventiva:12};
+const CAT_MOD={nr10:'nr10', spda:'spda', seletividade:'estudos', se:'preventiva'};
+const MAX_FOTOS=18; /* o servidor aceita 20 arquivos por envio (PDF + fotos) */
+function catPadrao(info,filename){ const p=info.painel||{}; if(p.modulo&&CAT_MOD[p.modulo]) return CAT_MOD[p.modulo];
+  const s=((info.titulo||'')+' '+filename).toLowerCase();
+  if(/nr-?10|pie\b|prontu/.test(s)) return 'nr10'; if(/spda|5419|para-?raio/.test(s)) return 'spda';
+  if(/seletividade|arc ?flash|curto-?circuito/.test(s)) return 'estudos'; if(/subesta|preventiva/.test(s)) return 'preventiva'; return ''; }
+function somaMeses(d,m){ if(!/^\d{4}-\d{2}-\d{2}$/.test(d||'')) return ''; const [a,b,c]=d.split('-').map(Number); const x=new Date(a,b-1+m,c); if(x.getDate()!==c) x.setDate(0);
+  return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
+async function fotoBlob(id){ try{ const P=await getPhoto(id); if(!P||!P.data) return null;
+  const img=await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=P.data; });
+  const k=Math.min(1,1280/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height); return await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.8)); }catch(e){ return null; } }
+async function montarPendencias(lista){ const pend=[], fotos=[];
+  for(const p of lista||[]){ const x={tag:p.tag||'', equipamento:p.equipamento||'', item:p.item||'', norma:p.norma||'', descricao:p.descricao||'', sev:p.sev||'C', foto:null};
+    if(fotos.length<MAX_FOTOS && (p.fotos||[]).length){ const b=await fotoBlob(p.fotos[0]); if(b){ x.foto=fotos.length; fotos.push(b); } }
+    pend.push(x); }
+  return {pend, fotos}; }
 const cfg=()=>{ try{ return JSON.parse(localStorage.getItem(CFG_KEY)||'{}'); }catch(e){ return {}; } };
 const setCfg=(c)=>localStorage.setItem(CFG_KEY,JSON.stringify(c));
 const empCache=()=>{ try{ return JSON.parse(localStorage.getItem(CACHE_EMP)||'[]'); }catch(e){ return []; } };
@@ -34,7 +56,12 @@ const filaTodos=()=>filaOp('readonly',st=>st.getAll());
 
 function montarForm(it){ const fd=new FormData();
   ['empresa_id','tipo','titulo','data_servico','equipamento','unidade'].forEach(k=>fd.append(k,it[k]||''));
-  fd.append('avisar',it.avisar?'1':'0'); fd.append('id_app',it.id); fd.append('arquivo',it.blob,it.filename); return fd; }
+  fd.append('avisar',it.avisar?'1':'0'); fd.append('id_app',it.id); fd.append('arquivo',it.blob,it.filename);
+  /* v4.9: painel */
+  if(it.categoria) fd.append('categoria',it.categoria); if(it.data_validade) fd.append('data_validade',it.data_validade); if(it.num_art) fd.append('num_art',it.num_art);
+  if(it.indicadores) fd.append('indicadores',JSON.stringify(it.indicadores));
+  if(it.pendencias&&it.pendencias.length){ fd.append('pendencias',JSON.stringify(it.pendencias)); (it.pendFotos||[]).forEach((b,i)=>fd.append('pend_foto_'+i,b,'pendencia_'+i+'.jpg')); }
+  return fd; }
 async function enviar(it){ return api('publicar',{body:montarForm(it)}); }
 
 let enviando=false;
@@ -98,7 +125,15 @@ async function telaEnviar(filename, blob){
     <div><label class="note">Data do serviço</label><input id="acData" type="date" style="width:100%"></div>
     <div><label class="note">Unidade</label><input id="acUni" style="width:100%"></div></div>
   <label class="note">Equipamento / área (opcional)</label><input id="acEq" style="width:100%;margin-bottom:8px">
-  <label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="acAv" checked> Avisar os usuários da empresa por e-mail</label>
+  <div style="border:1px solid var(--line,#E2E6ED);border-radius:10px;padding:10px;margin:4px 0 10px">
+    <p class="note" style="margin:0 0 6px;font-weight:bold;color:var(--navy)">Painel do cliente (semáforo)</p>
+    <label class="note">Serviço</label><select id="acCat" style="width:100%;margin-bottom:8px">${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('')}</select>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div><label class="note">Validade / próximo vencimento</label><input id="acVal" type="date" style="width:100%"></div>
+      <div><label class="note">Nº da ART</label><input id="acArt" style="width:100%" placeholder="opcional"></div></div>
+    <label id="acPendL" style="display:none;gap:8px;align-items:center;font-size:13px;margin-top:8px"><input type="checkbox" id="acPend" checked style="-webkit-appearance:checkbox;appearance:auto;width:18px;height:18px;flex:0 0 18px;margin:0;padding:0"> <span id="acPendT"></span></label>
+  </div>
+  <label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="acAv" checked style="-webkit-appearance:checkbox;appearance:auto;width:18px;height:18px;flex:0 0 18px;margin:0;padding:0"> Avisar os usuários da empresa por e-mail</label>
   <div id="acMsg" class="note" style="min-height:18px;margin-top:6px"></div>
   <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><button id="acCfg">⚙️ Configurar</button>
     <span style="display:flex;gap:8px"><button id="acCan">Cancelar</button><button class="btn gold" id="acOk">🌐 Publicar</button></span></div>`);
@@ -110,14 +145,27 @@ async function telaEnviar(filename, blob){
   $('#acTit').value=[h.numero, info.titulo].filter(Boolean).join(' – ')||filename.replace(/\.pdf$/i,'').replace(/_/g,' ');
   $('#acData').value=/^\d{4}-\d{2}-\d{2}$/.test(h.data||'')?h.data:today();
   $('#acUni').value=h.local||'';
+  /* v4.9: painel */
+  const pendLista=((info.painel||{}).pend)||[];
+  const calcVal=()=>{ const c=$('#acCat').value; $('#acVal').value=c?somaMeses($('#acData').value,CAT_MESES[c]||12):''; };
+  $('#acCat').value=catPadrao(info,filename); calcVal();
+  $('#acCat').onchange=calcVal; $('#acData').addEventListener('change',calcVal);
+  $('#acArt').value=h.artNum||h.art||'';
+  if(pendLista.length){ const n=k=>pendLista.filter(p=>p.sev===k).length;
+    $('#acPendL').style.display='flex';
+    $('#acPendT').textContent=`Enviar ${pendLista.length} pendência(s) ao painel (Críticas ${n('A')} · Altas ${n('B')} · Moderadas ${n('C')}), com fotos`; }
   $('#acCan').onclick=fechar; $('#acCfg').onclick=()=>telaConfig(()=>telaEnviar(filename,blob));
   if(navigator.onLine) carregarEmpresas().then(l=>{ lista=l; preencher(); }).catch(e=>{ if(!lista.length) $('#acMsg').textContent='Não foi possível carregar as empresas: '+e.message; });
   else if(!lista.length) $('#acMsg').textContent='Sem internet e sem lista de empresas salva. Abra esta tela uma vez com internet.';
   $('#acOk').onclick=async()=>{
     const it={ id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,8), filename, blob,
       empresa_id:$('#acEmp').value, tipo:$('#acTipo').value, titulo:$('#acTit').value.trim(), data_servico:$('#acData').value,
-      equipamento:$('#acEq').value.trim(), unidade:$('#acUni').value.trim(), avisar:$('#acAv').checked, criado:Date.now() };
+      equipamento:$('#acEq').value.trim(), unidade:$('#acUni').value.trim(), avisar:$('#acAv').checked, criado:Date.now(),
+      categoria:$('#acCat').value, data_validade:$('#acCat').value?$('#acVal').value:'', num_art:$('#acArt').value.trim(),
+      indicadores:((info.painel||{}).ind)||null };
     if(!it.empresa_id){ $('#acMsg').textContent='Escolha a empresa cliente.'; return; }
+    if(pendLista.length&&$('#acPend').checked){ $('#acMsg').textContent='Preparando as fotos das pendências…';
+      const m=await montarPendencias(pendLista); it.pendencias=m.pend; it.pendFotos=m.fotos; $('#acMsg').textContent=''; }
     it.empresa_nome=(lista.find(e=>String(e.id)===String(it.empresa_id))||{}).nome||'';
     const b=$('#acOk'); b.disabled=true; b.textContent='Enviando…';
     if(!navigator.onLine){ await filaAdd(it); fechar(); toast('Sem internet: o relatório será publicado quando a conexão voltar.'); return; }
