@@ -282,6 +282,16 @@ async function gerarPDF(){
   y=para(`Foram inspecionados ${pts.length} ponto(s): ${cnt('n')} normal(is), ${cnt('p4')} de prioridade 4, ${cnt('p3')} de prioridade 3, ${cnt('p2')} de prioridade 2 e ${cnt('p1')} de prioridade 1. Os pontos de prioridade 1 devem ser corrigidos de imediato. Após cada correção, recomenda-se nova termografia para confirmar a eliminação do aquecimento. A periodicidade das próximas inspeções deve seguir a ABNT NBR 15763 e a criticidade das instalações.`,y);
   K.assinatura(y, h.inspetor?`Termografista: ${h.inspetor}${h.qualif?' – '+h.qualif:''}`:'');
   const fname=`Relatorio_Inspecao_Termografica_${(h.numero?h.numero+'_':'')}${(h.cliente||'cliente').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'_')}_${h.data||''}.pdf`;
+  /* v4.9: anomalias (P1–P4) viram pendências no painel da Área do Cliente; pontos normais contam como conformes */
+  const SEVT={p1:'A',p2:'B',p3:'B',p4:'C'}, RESQ={n:'ok',p4:'att',p3:'nc',p2:'nc',p1:'crit'};
+  window.__XPA_PAINEL={modulo:'termo',
+    pend:pts.map((m,i)=>({m,r:res[i]})).filter(x=>SEVT[x.r.k]).sort((a,b)=>RANK[b.r.k]-RANK[a.r.k]).map(({m,r})=>({
+      tag:(m.d.tag||'').trim(), equipamento:[m.d.componente,m.d.fase&&m.d.fase!=='—'?'fase '+m.d.fase:''].filter(Boolean).join(' · '),
+      item:`Aquecimento anormal – ${PRIO[r.k].label}${r.dSim!==null?' · ΔT similar '+f1(r.dSim)+' °C':''}${r.dAmb!==null?' · ΔT ambiente '+f1(r.dAmb)+' °C':''}`,
+      norma:'ANSI/NETA MTS – Tabela 100.18', descricao:[m.d.local,(m.diag||'').trim()].filter(Boolean).join(' – '),
+      recomendacao:(m.rec||'').trim()||PRIO[r.k].acao, sev:SEVT[r.k], fotos:[...(m.ptermo||[]),...(m.pvisual||[])].slice(0,1)})),
+    ind:{c:cnt('n'), a:cnt('p4'), nc:cnt('p3')+cnt('p2')+cnt('p1'),
+      equipamentos:pts.map((m,i)=>({tag:[(m.d.tag||'').trim()||('Ponto '+(i+1)), m.d.fase&&m.d.fase!=='—'?m.d.fase:''].filter(Boolean).join(' '), tipo:m.d.componente||'', res:RESQ[res[i].k]})).filter(e=>e.res)}};
   await K.finish(title,fname);
 }
 

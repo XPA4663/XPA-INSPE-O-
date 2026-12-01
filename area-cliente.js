@@ -10,12 +10,14 @@
 const CFG_KEY='xpa_area_cliente', CACHE_EMP='xpa_area_cliente_empresas', URL_PADRAO='https://www.xpaengenharia.com.br/cliente/api.php';
 const TIPOS={ensaio:'Relatório de ensaios', manutencao:'Relatório de manutenção', preditiva:'Inspeção preditiva', laudo:'Laudo', estudo:'Estudo técnico', art:'ART', certificado:'Certificado de calibração', outro:'Outro'};
 /* v4.9 – painel de serviços recorrentes (semáforo) */
-const CATS={'':'— não atualizar o semáforo —', nr10:'NR-10 (PIE / Inspeção)', spda:'SPDA (NBR 5419)', estudos:'Estudos elétricos (Seletividade / Arc Flash)', preventiva:'Preventiva da subestação'};
-const CAT_MESES={nr10:12, spda:12, estudos:60, preventiva:12};
-const CAT_MOD={nr10:'nr10', spda:'spda', seletividade:'estudos', se:'preventiva'};
+const CATS={'':'— não atualizar o semáforo —', nr10:'NR-10 (PIE / Inspeção)', spda:'SPDA (NBR 5419)', estudos:'Estudos elétricos (Seletividade / Arc Flash)', preventiva:'Preventiva da subestação',
+  epi:'Ensaios de EPIs e EPCs', visual:'Inspeção visual', termografia:'Termografia'};
+const CAT_MESES={nr10:12, spda:12, estudos:60, preventiva:12, epi:6, visual:12, termografia:12};
+const CAT_MOD={nr10:'nr10', spda:'spda', seletividade:'estudos', se:'preventiva', epi:'epi', visual:'visual', motvisual:'visual', termo:'termografia'};
 const MAX_FOTOS=18; /* o servidor aceita 20 arquivos por envio (PDF + fotos) */
 function catPadrao(info,filename){ const p=info.painel||{}; if(p.modulo&&CAT_MOD[p.modulo]) return CAT_MOD[p.modulo];
   const s=((info.titulo||'')+' '+filename).toLowerCase();
+  if(/termograf/.test(s)) return 'termografia'; if(/\bepis?\b|\bepcs?\b|luvas?\b/.test(s)) return 'epi'; if(/inspe[cç][aã]o visual/.test(s)) return 'visual';
   if(/nr-?10|pie\b|prontu/.test(s)) return 'nr10'; if(/spda|5419|para-?raio/.test(s)) return 'spda';
   if(/seletividade|arc ?flash|curto-?circuito/.test(s)) return 'estudos'; if(/subesta|preventiva/.test(s)) return 'preventiva'; return ''; }
 function somaMeses(d,m){ if(!/^\d{4}-\d{2}-\d{2}$/.test(d||'')) return ''; const [a,b,c]=d.split('-').map(Number); const x=new Date(a,b-1+m,c); if(x.getDate()!==c) x.setDate(0);
@@ -25,7 +27,7 @@ async function fotoBlob(id){ try{ const P=await getPhoto(id); if(!P||!P.data) re
   const k=Math.min(1,1280/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
   c.getContext('2d').drawImage(img,0,0,c.width,c.height); return await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.8)); }catch(e){ return null; } }
 async function montarPendencias(lista){ const pend=[], fotos=[];
-  for(const p of lista||[]){ const x={tag:p.tag||'', equipamento:p.equipamento||'', item:p.item||'', norma:p.norma||'', descricao:p.descricao||'', sev:p.sev||'C', foto:null};
+  for(const p of lista||[]){ const x={tag:p.tag||'', equipamento:p.equipamento||'', item:p.item||'', norma:p.norma||'', descricao:p.descricao||'', recomendacao:p.recomendacao||'', sev:p.sev||'C', foto:null};
     if(fotos.length<MAX_FOTOS && (p.fotos||[]).length){ const b=await fotoBlob(p.fotos[0]); if(b){ x.foto=fotos.length; fotos.push(b); } }
     pend.push(x); }
   return {pend, fotos}; }
@@ -59,7 +61,7 @@ function montarForm(it){ const fd=new FormData();
   fd.append('avisar',it.avisar?'1':'0'); fd.append('id_app',it.id); fd.append('arquivo',it.blob,it.filename);
   /* v4.9: painel */
   if(it.categoria) fd.append('categoria',it.categoria); if(it.data_validade) fd.append('data_validade',it.data_validade); if(it.num_art) fd.append('num_art',it.num_art);
-  if(it.indicadores) fd.append('indicadores',JSON.stringify(it.indicadores));
+  if(it.indicadores) fd.append('indicadores',JSON.stringify(it.indicadores)); if(it.substituir) fd.append('substituir','1');
   if(it.pendencias&&it.pendencias.length){ fd.append('pendencias',JSON.stringify(it.pendencias)); (it.pendFotos||[]).forEach((b,i)=>fd.append('pend_foto_'+i,b,'pendencia_'+i+'.jpg')); }
   return fd; }
 async function enviar(it){ return api('publicar',{body:montarForm(it)}); }
@@ -131,6 +133,7 @@ async function telaEnviar(filename, blob){
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
       <div><label class="note">Validade / próximo vencimento</label><input id="acVal" type="date" style="width:100%"></div>
       <div><label class="note">Nº da ART</label><input id="acArt" style="width:100%" placeholder="opcional"></div></div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:8px"><input type="checkbox" id="acSub" style="-webkit-appearance:checkbox;appearance:auto;width:18px;height:18px;flex:0 0 18px;margin:0;padding:0"> Relatório antigo: substituir a versão já publicada com o mesmo título</label>
     <label id="acPendL" style="display:none;gap:8px;align-items:center;font-size:13px;margin-top:8px"><input type="checkbox" id="acPend" checked style="-webkit-appearance:checkbox;appearance:auto;width:18px;height:18px;flex:0 0 18px;margin:0;padding:0"> <span id="acPendT"></span></label>
   </div>
   <label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="acAv" checked style="-webkit-appearance:checkbox;appearance:auto;width:18px;height:18px;flex:0 0 18px;margin:0;padding:0"> Avisar os usuários da empresa por e-mail</label>
@@ -162,7 +165,7 @@ async function telaEnviar(filename, blob){
       empresa_id:$('#acEmp').value, tipo:$('#acTipo').value, titulo:$('#acTit').value.trim(), data_servico:$('#acData').value,
       equipamento:$('#acEq').value.trim(), unidade:$('#acUni').value.trim(), avisar:$('#acAv').checked, criado:Date.now(),
       categoria:$('#acCat').value, data_validade:$('#acCat').value?$('#acVal').value:'', num_art:$('#acArt').value.trim(),
-      indicadores:((info.painel||{}).ind)||null };
+      indicadores:((info.painel||{}).ind)||null, substituir:$('#acSub').checked };
     if(!it.empresa_id){ $('#acMsg').textContent='Escolha a empresa cliente.'; return; }
     if(pendLista.length&&$('#acPend').checked){ $('#acMsg').textContent='Preparando as fotos das pendências…';
       const m=await montarPendencias(pendLista); it.pendencias=m.pend; it.pendFotos=m.fotos; $('#acMsg').textContent=''; }
