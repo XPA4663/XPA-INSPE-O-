@@ -1,35 +1,21 @@
-XPA Inspeções – v4.7 (26/11/2026)
-Correções de formatação do relatório de inspeção visual de motores (e dos demais módulos de checklist)
+XPA Inspeções – v5.0 (01/12/2026) · Revisão antes de publicar
+=============================================================
+Feito sobre a versão do GitHub de 01/12/2026 (v4.9.1). Requer a Área do Cliente v3.0 no site.
+ENVIE O SITE PRIMEIRO: com o site antigo, este app publica direto, sem revisão.
 
-ARQUIVOS (substituir no GitHub):
-  mod-checklist.js       – gerador de PDF dos módulos de checklist
-  mod-motores-visual.js  – textos do módulo de inspeção visual de motores (feito sobre a v4.6)
-  index.html             – kit de PDF (pdfKit): faixas, legendas de fotos, galeria e anexos
-  sw.js                  – VERSION alterada para xpa-inspecoes-v4.7 (força os celulares a
-                           baixarem os arquivos novos)
+ARQUIVOS (substituir/enviar no GitHub):
+  revisao.js        NOVO – modo revisor (sugestões lado a lado, aceitar/recusar/editar, banner no trabalho)
+  area-cliente.js   envio do técnico leva os dados do trabalho; envio da versão final do revisor
+  index.html        carrega revisao.js e abre o link "?revisar=N" vindo do painel
+  sw.js             VERSION = xpa-inspecoes-v5.0 e revisao.js na lista offline
 
-O QUE MUDOU NO PDF
- 1. Nenhuma linha de tabela é mais partida entre duas páginas (rowPageBreak: 'avoid').
- 2. Faixa colorida de classificação da ficha não corta mais o texto (antes era cortada em 105
-    caracteres): a fonte diminui e, se necessário, quebra em 2 linhas.
- 3. Observações sem quebra de linha sobrando no final -> texto centralizado na célula.
- 4. Fichas: título sem numeração dupla ("10.1 1101A – Motor..."); motor sem TAG aparece como
-    "Motor de indução trifásico (sem TAG)" / "Sem TAG" nas tabelas, sem repetir o tipo.
- 5. Resumo: coluna "Classificação" mais larga ("Não conforme – programar" em 1 linha); a coluna
-    "Tipo" só aparece quando o módulo tem mais de um tipo de equipamento.
- 6. Resumo deixa de abrir sempre página nova (acaba a página quase vazia com só "Limitações").
- 7. Cartão "Sem avaliação" no resumo quando houver motor pendente (os cartões somam o total).
- 8. Fotos principais: o par lado a lado só aparece quando há as duas; com uma só, ela entra na
-    galeria (acaba o quadro vazio "Sem imagem").
- 9. Plurais corretos ("1 motor", "2 itens") no resumo e nas considerações finais.
-10. Motores visual: rótulos das fotos "Vista geral do motor" / "Após correção" (antes
-    "Antes/Depois da intervenção"); critério de proteção sem o símbolo ≤ (saía "<=").
-11. Títulos das faixas azuis: a fonte diminui antes de cortar o texto.
-12. Legendas das fotos em até 2 linhas (antes cortavam na 1ª); legenda de item sem o texto
-    entre parênteses (ex.: "Item: Aterramento da carcaça").
-13. Galeria: se as fotos quase cabem na página, a altura delas diminui um pouco (até 45 mm)
-    para não sobrar uma foto sozinha na página seguinte.
-14. Anexos: o relatório só traz os anexos que o módulo declara (motores visual: só a ART, como
-    "Anexo A – ART do serviço"); letras renumeradas automaticamente. Módulos sem a lista
-    continuam com calibração + ART. Aviso na tela quando o relatório sai sem ART anexada.
-    Para anexar: tela do trabalho > "Anexos do relatório" (nº da ART, data e PDF).
+TÉCNICO (celular)
+  O botão na tela do arquivo passa a ser "📤 Enviar para revisão". Sem internet, o envio vai para a fila,
+  como antes. O cliente só recebe depois da revisão e da assinatura.
+
+REVISOR (computador, com a chave marcada como revisor no site)
+  - Painel do site > Revisão de relatórios > "Abrir no app para revisar", ou
+    botão "📝 Revisões pendentes" na tela inicial do app.
+  - Confira as sugestões, "Aplicar e abrir o relatório", edite o que quiser e gere o PDF.
+  - Na tela do arquivo: "✍️ Enviar versão final para assinatura". Depois assine e publique no painel do site.
+  - "Sair do modo revisor" (no aviso amarelo) desliga o modo revisor daquele trabalho.

@@ -813,6 +813,7 @@ function bindContaBarra(){
 <script src="mod-proposta.js"></script>
 <script src="equipe.js"></script>
 <script src="area-cliente.js"></script>
+<script src="revisao.js"></script>
 <script src="leitura-placa.js"></script>
 <script>
 /* ======================= DIAGNÓSTICO ======================= */
@@ -874,6 +875,7 @@ async function iniciar(){
   if(window.equipeIniciar){ try{ await equipeIniciar(); }catch(e){ console.error(e); DIAG.equipe=String(e&&e.message||e); } }
   if(!window._xpaL){ window._xpaL=1; window.addEventListener('online',()=>{ showStatus(); sync(); }); window.addEventListener('offline',showStatus); setInterval(()=>{ if(PENDING) sync(); },30000); }
   await refreshPending(); go('home'); sync();
+  if(window.XPA_REVISAO){ try{ XPA_REVISAO.verificarUrl(); }catch(e){ console.error(e); } } /* v5.0: link "?revisar=N" do painel */
   setTimeout(()=>{ prefetchPhotos(); ensureExcelJS(); },3000);
 }
 iniciar();

@@ -1,4 +1,7 @@
 /* ======================= ÁREA DO CLIENTE (site XPA – Locaweb) =======================
+   v5.0 (01/12/2026): REVISÃO. Com a revisão ligada no servidor, o envio do técnico vira rascunho e leva junto os dados
+   do trabalho (textos e fotos). O revisor abre o rascunho no app (revisao.js), gera o PDF final e envia com
+   "Enviar versão final para assinatura"; a assinatura ICP e a publicação são feitas no painel do site.
    v4.9 (30/11/2026): envia também o serviço do semáforo, a validade, o nº da ART, as pendências com fotos
    e os indicadores (índice de conformidade e resultado de cada equipamento).
    Publica o PDF gerado pelo app direto na Área do Cliente (banco MySQL da Locaweb),
@@ -58,9 +61,16 @@ const filaAdd=(it)=>filaOp('readwrite',st=>st.put(it));
 const filaDel=(id)=>filaOp('readwrite',st=>st.delete(id));
 const filaTodos=()=>filaOp('readonly',st=>st.getAll());
 
+/* v5.0: dados do trabalho (o mesmo formato do "Exportar backup") para a revisão no servidor */
+async function dadosBlob(job){ if(!job) return null; const photos={};
+  for(const id of photoIdsJob(job)){ const p=await getPhoto(id); if(p) photos[id]=p; }
+  const j=JSON.parse(JSON.stringify(job)); delete j.revisao;
+  return new Blob([JSON.stringify({app:'xpa-inspecoes', v:2, job:j, photos})],{type:'application/json'}); }
+async function atualizarStatus(){ try{ const j=await api('status'); setCfg(Object.assign(cfg(),{revisao:!!j.revisao, revisor:!!j.revisor})); return j; }catch(e){ return null; } }
 function montarForm(it){ const fd=new FormData();
   ['empresa_id','tipo','titulo','data_servico','equipamento','unidade'].forEach(k=>fd.append(k,it[k]||''));
   fd.append('avisar',it.avisar?'1':'0'); fd.append('id_app',it.id); fd.append('arquivo',it.blob,it.filename);
+  if(it.dados) fd.append('dados',it.dados,'dados_trabalho.json'); /* v5.0 */
   /* v4.9: painel */
   if(it.categoria) fd.append('categoria',it.categoria); if(it.data_validade) fd.append('data_validade',it.data_validade); if(it.num_art) fd.append('num_art',it.num_art);
   if(it.indicadores) fd.append('indicadores',JSON.stringify(it.indicadores)); if(it.substituir) fd.append('substituir','1');
@@ -99,7 +109,7 @@ function telaConfig(depois){
   $('#acCan').onclick=fechar;
   $('#acOk').onclick=async()=>{ const url=$('#acUrl').value.trim()||URL_PADRAO, chave=$('#acChave').value.trim();
     setCfg({url,chave}); $('#acMsg').textContent='Testando…';
-    try{ const j=await api('status'); await carregarEmpresas(); $('#acMsg').textContent='Conectado ('+j.chave+').'; toast('Área do Cliente configurada.'); processarFila(false,true); setTimeout(()=>{ fechar(); if(depois) depois(); },600); }
+    try{ const j=await api('status'); setCfg(Object.assign(cfg(),{revisao:!!j.revisao, revisor:!!j.revisor})); await carregarEmpresas(); $('#acMsg').textContent='Conectado ('+j.chave+')'+(j.revisor?' · revisor':'')+'.'; toast('Área do Cliente configurada.'); processarFila(false,true); setTimeout(()=>{ fechar(); if(depois) depois(); },600); }
     catch(e){ $('#acMsg').textContent='Não conectou: '+e.message; } };
 }
 
@@ -119,8 +129,12 @@ function empresaProvavel(lista, cliente){ const c=norm(cliente); if(!c) return '
 async function telaEnviar(filename, blob){
   if(!cfg().chave){ telaConfig(()=>telaEnviar(filename,blob)); return; }
   const info=window.XPA_PDF_INFO||{}; const h=info.h||{};
+  const job=(typeof CUR!=='undefined')?CUR:null; const rev=job&&job.revisao?job.revisao:null; /* v5.0: modo revisor */
+  const revOn=!rev&&cfg().revisao!==false; /* técnico: vai para revisão */
   let lista=empCache();
-  modal(`<p style="margin-top:0;font-weight:bold;color:var(--navy)">Publicar na Área do Cliente</p>
+  modal(`<p style="margin-top:0;font-weight:bold;color:var(--navy)">${rev?'Enviar versão final para assinatura':(revOn?'Enviar para revisão':'Publicar na Área do Cliente')}</p>
+  ${rev?`<p class="note" style="margin-top:0">Rascunho nº ${rev.id}${rev.empresa?' · '+esc(rev.empresa):''}. Depois do envio, assine o PDF no painel do site (Revisão de relatórios) para publicar.</p>`:''}
+  ${revOn?`<p class="note" style="margin-top:0">O relatório vai para a revisão da XPA. O cliente só recebe depois de revisado e assinado.</p>`:''}
   <p class="note" style="margin-top:0;word-break:break-all">${esc(filename)}</p>
   <label class="note">Empresa cliente</label><select id="acEmp" style="width:100%;margin-bottom:8px"></select>
   <label class="note">Tipo de documento</label><select id="acTipo" style="width:100%;margin-bottom:8px">${Object.entries(TIPOS).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('')}</select>
@@ -141,7 +155,7 @@ async function telaEnviar(filename, blob){
   <label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="acAv" checked style="-webkit-appearance:checkbox;appearance:auto;width:18px;height:18px;flex:0 0 18px;margin:0;padding:0"> Avisar os usuários da empresa por e-mail</label>
   <div id="acMsg" class="note" style="min-height:18px;margin-top:6px"></div>
   <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><button id="acCfg">⚙️ Configurar</button>
-    <span style="display:flex;gap:8px"><button id="acCan">Cancelar</button><button class="btn gold" id="acOk">🌐 Publicar</button></span></div>`);
+    <span style="display:flex;gap:8px"><button id="acCan">Cancelar</button><button class="btn gold" id="acOk">${rev?'✍️ Enviar para assinatura':(revOn?'📤 Enviar para revisão':'🌐 Publicar')}</button></span></div>`);
   const preencher=()=>{ const sel=$('#acEmp'); const atual=sel.value;
     sel.innerHTML='<option value="">— escolha —</option>'+lista.map(e=>`<option value="${e.id}">${esc(e.nome)}${e.acessos?'':' (sem acessos)'}</option>`).join('');
     sel.value=atual||empresaProvavel(lista,h.cliente)||''; };
@@ -159,7 +173,15 @@ async function telaEnviar(filename, blob){
   if(pendLista.length){ const n=k=>pendLista.filter(p=>p.sev===k).length;
     $('#acPendL').style.display='flex';
     $('#acPendT').textContent=`Enviar ${pendLista.length} pendência(s) ao painel (Críticas ${n('A')} · Altas ${n('B')} · Moderadas ${n('C')}), com fotos`; }
+  if(rev&&rev.meta){ const m=rev.meta; /* v5.0: o que o técnico escolheu continua valendo; o revisor pode mudar */
+    if(rev.empresa_id) $('#acEmp').value=String(rev.empresa_id);
+    if(m.tipo) $('#acTipo').value=m.tipo; if(m.titulo) $('#acTit').value=m.titulo; if(m.data_servico) $('#acData').value=m.data_servico;
+    if(m.unidade!==undefined) $('#acUni').value=m.unidade; if(m.equipamento) $('#acEq').value=m.equipamento;
+    if(m.categoria!==undefined){ $('#acCat').value=m.categoria; } if(m.data_validade) $('#acVal').value=m.data_validade; if(m.num_art) $('#acArt').value=m.num_art;
+    $('#acAv').checked=String(m.avisar)==='1'; $('#acSub').checked=String(m.substituir)==='1'; }
+  if(revOn){ $('#acPendL').style.display='none'; $('#acPend').checked=false; }
   $('#acCan').onclick=fechar; $('#acCfg').onclick=()=>telaConfig(()=>telaEnviar(filename,blob));
+  if(navigator.onLine) atualizarStatus(); /* v5.0: revisão ligada/desligada e permissão de revisor */
   if(navigator.onLine) carregarEmpresas().then(l=>{ lista=l; preencher(); }).catch(e=>{ if(!lista.length) $('#acMsg').textContent='Não foi possível carregar as empresas: '+e.message; });
   else if(!lista.length) $('#acMsg').textContent='Sem internet e sem lista de empresas salva. Abra esta tela uma vez com internet.';
   $('#acOk').onclick=async()=>{
@@ -169,6 +191,15 @@ async function telaEnviar(filename, blob){
       categoria:$('#acCat').value, data_validade:$('#acCat').value?$('#acVal').value:'', num_art:$('#acArt').value.trim(),
       indicadores:((info.painel||{}).ind)||null, substituir:$('#acSub').checked };
     if(!it.empresa_id){ $('#acMsg').textContent='Escolha a empresa cliente.'; return; }
+    if(rev||revOn){ $('#acMsg').textContent='Preparando os dados do trabalho…'; try{ it.dados=await dadosBlob(job); }catch(e){ it.dados=null; } $('#acMsg').textContent=''; }
+    if(rev){ /* v5.0: versão final do revisor – envio direto (o revisor está online) */
+      if(pendLista.length&&$('#acPend').checked){ const m=await montarPendencias(pendLista); it.pendencias=m.pend; it.pendFotos=m.fotos; }
+      const b=$('#acOk'); b.disabled=true; b.textContent='Enviando…';
+      try{ const j=await api('revisao_final&id='+encodeURIComponent(rev.id),{body:montarForm(it)});
+        rev.enviado=Date.now(); if(typeof saveCur==='function') saveCur(); fechar(); toast(j.mensagem||'Versão final enviada.');
+        if(window.XPA_REVISAO) XPA_REVISAO.finalEnviada(rev); }
+      catch(e){ b.disabled=false; b.textContent='✍️ Enviar para assinatura'; $('#acMsg').textContent='Não enviado: '+e.message; }
+      return; }
     if(pendLista.length&&$('#acPend').checked){ $('#acMsg').textContent='Preparando as fotos das pendências…';
       const m=await montarPendencias(pendLista); it.pendencias=m.pend; it.pendFotos=m.fotos; $('#acMsg').textContent=''; }
     it.empresa_nome=(lista.find(e=>String(e.id)===String(it.empresa_id))||{}).nome||'';
@@ -176,7 +207,7 @@ async function telaEnviar(filename, blob){
     if(!navigator.onLine){ await filaAdd(it); fechar(); toast('Sem internet: o relatório será publicado quando a conexão voltar.'); return; }
     try{ const j=await enviar(it); fechar(); toast(j.mensagem||'Relatório publicado na Área do Cliente.'); }
     catch(e){ if(!e.status||e.status>=500||e.status===429){ await filaAdd(it); fechar(); toast('Falha de conexão: o envio ficou na fila e será repetido automaticamente.'); }
-      else{ b.disabled=false; b.textContent='🌐 Publicar'; $('#acMsg').textContent='Não publicado: '+e.message; } }
+      else{ b.disabled=false; b.textContent=revOn?'📤 Enviar para revisão':'🌐 Publicar'; $('#acMsg').textContent='Não enviado: '+e.message; } }
   };
 }
 
@@ -187,11 +218,14 @@ if(typeof original==='function'){
     const r=await original.apply(this,arguments);
     if(/\.pdf$/i.test(filename)&&$('#modal').classList.contains('show')&&$('#fNo')){
       const blob=data instanceof Blob?data:new Blob([data],{type:'application/pdf'});
-      const btn=document.createElement('button'); btn.className='btn'; btn.id='fArea'; btn.textContent='🌐 Publicar na Área do Cliente';
+      const rv=(typeof CUR!=='undefined'&&CUR&&CUR.revisao);
+      const btn=document.createElement('button'); btn.className=rv?'btn gold':'btn'; btn.id='fArea';
+      btn.textContent=rv?'✍️ Enviar versão final para assinatura':(cfg().revisao!==false&&cfg().chave?'📤 Enviar para revisão':'🌐 Publicar na Área do Cliente');
       $('#fNo').parentNode.insertBefore(btn,$('#fNo')); btn.onclick=()=>telaEnviar(filename,blob);
     }
     return r;
   };
 }
-window.XPA_AREA_CLIENTE={configurar:(depois)=>telaConfig(depois), fila:filaTodos, enviarFila:()=>processarFila(false,true), api, temChave:()=>!!cfg().chave};
+window.XPA_AREA_CLIENTE={configurar:(depois)=>telaConfig(depois), fila:filaTodos, enviarFila:()=>processarFila(false,true), api, temChave:()=>!!cfg().chave,
+  ehRevisor:()=>!!cfg().revisor, atualizarStatus};
 })();
