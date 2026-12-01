@@ -11,13 +11,15 @@ const CFG_KEY='xpa_area_cliente', CACHE_EMP='xpa_area_cliente_empresas', URL_PAD
 const TIPOS={ensaio:'Relatório de ensaios', manutencao:'Relatório de manutenção', preditiva:'Inspeção preditiva', laudo:'Laudo', estudo:'Estudo técnico', art:'ART', certificado:'Certificado de calibração', outro:'Outro'};
 /* v4.9 – painel de serviços recorrentes (semáforo) */
 const CATS={'':'— não atualizar o semáforo —', nr10:'NR-10 (PIE / Inspeção)', spda:'SPDA (NBR 5419)', estudos:'Estudos elétricos (Seletividade / Arc Flash)', preventiva:'Preventiva da subestação',
-  epi:'Ensaios de EPIs e EPCs', visual:'Inspeção visual', termografia:'Termografia'};
-const CAT_MESES={nr10:12, spda:12, estudos:60, preventiva:12, epi:6, visual:12, termografia:12};
-const CAT_MOD={nr10:'nr10', spda:'spda', seletividade:'estudos', se:'preventiva', epi:'epi', visual:'visual', motvisual:'visual', termo:'termografia'};
+  epi:'Ensaios de EPIs e EPCs', visual:'Inspeção visual', termografia:'Termografia', poda:'Conservação do pátio (poda e limpeza)'};
+const CAT_MESES={nr10:12, spda:12, estudos:60, preventiva:12, epi:6, visual:12, termografia:12, poda:3};
+const CAT_MOD={nr10:'nr10', spda:'spda', seletividade:'estudos', se:'preventiva', epi:'epi', visual:'visual', motvisual:'visual', termo:'termografia', poda:'poda'};
+/* poda: a validade segue a "Periodicidade recomendada" escolhida no relatório */
+const MESES_PERIODO={'30 dias':1,'60 dias':2,'90 dias':3,'4 meses':4,'6 meses':6};
 const MAX_FOTOS=18; /* o servidor aceita 20 arquivos por envio (PDF + fotos) */
 function catPadrao(info,filename){ const p=info.painel||{}; if(p.modulo&&CAT_MOD[p.modulo]) return CAT_MOD[p.modulo];
   const s=((info.titulo||'')+' '+filename).toLowerCase();
-  if(/termograf/.test(s)) return 'termografia'; if(/\bepis?\b|\bepcs?\b|luvas?\b/.test(s)) return 'epi'; if(/inspe[cç][aã]o visual/.test(s)) return 'visual';
+  if(/poda|ro[cç]ada|capina|conserva[cç][aã]o do p[aá]tio/.test(s)) return 'poda'; if(/termograf/.test(s)) return 'termografia'; if(/\bepis?\b|\bepcs?\b|luvas?\b/.test(s)) return 'epi'; if(/inspe[cç][aã]o visual/.test(s)) return 'visual';
   if(/nr-?10|pie\b|prontu/.test(s)) return 'nr10'; if(/spda|5419|para-?raio/.test(s)) return 'spda';
   if(/seletividade|arc ?flash|curto-?circuito/.test(s)) return 'estudos'; if(/subesta|preventiva/.test(s)) return 'preventiva'; return ''; }
 function somaMeses(d,m){ if(!/^\d{4}-\d{2}-\d{2}$/.test(d||'')) return ''; const [a,b,c]=d.split('-').map(Number); const x=new Date(a,b-1+m,c); if(x.getDate()!==c) x.setDate(0);
@@ -150,7 +152,7 @@ async function telaEnviar(filename, blob){
   $('#acUni').value=h.local||'';
   /* v4.9: painel */
   const pendLista=((info.painel||{}).pend)||[];
-  const calcVal=()=>{ const c=$('#acCat').value; $('#acVal').value=c?somaMeses($('#acData').value,CAT_MESES[c]||12):''; };
+  const calcVal=()=>{ const c=$('#acCat').value; const m=(c==='poda'&&MESES_PERIODO[h.periodo])||CAT_MESES[c]||12; $('#acVal').value=c?somaMeses($('#acData').value,m):''; };
   $('#acCat').value=catPadrao(info,filename); calcVal();
   $('#acCat').onchange=calcVal; $('#acData').addEventListener('change',calcVal);
   $('#acArt').value=h.artNum||h.art||'';

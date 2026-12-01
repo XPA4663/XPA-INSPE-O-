@@ -142,10 +142,10 @@ function criarModuloChecklist(cfg){
     <div class="card"><div class="result"><div><div style="font-weight:bold;color:var(--navy)" id="rtag">${T.icone} ${idx}. ${esc(eqTitle(e))}</div><div class="note" id="rcalc"></div></div><span class="pill" id="rpill"></span></div>
     <div class="note" id="racao" style="margin-top:6px"></div><div class="prog"><div id="rprog" style="width:0"></div></div></div>
     <div class="sec">Identificação – ${esc(T.nome)}</div>
-    <div class="card" id="ef">${window.lerPlacaBtns?lerPlacaBtns():''}<div class="grid">
-      ${field('tag','TAG / identificação',d)}${field('local',cfg.lblLocal||'Localização',d)}
-      ${field('fab','Fabricante',d)}${field('modelo','Modelo / tipo',d)}
-      ${field('serie','Nº de série',d)}${field('ano','Ano de fabricação',d)}
+    <div class="card" id="ef">${window.lerPlacaBtns&&!cfg.semPlaca?lerPlacaBtns():''}<div class="grid">
+      ${field('tag',cfg.lblTag||'TAG / identificação',d)}${field('local',cfg.lblLocal||'Localização',d)}
+      ${cfg.semPlaca?'':`${field('fab','Fabricante',d)}${field('modelo','Modelo / tipo',d)}
+      ${field('serie','Nº de série',d)}${field('ano','Ano de fabricação',d)}`}
       ${(T.campos||[]).map(campo).join('')}
     </div></div>
     <div class="sec">Checklist de inspeção</div>
@@ -341,7 +341,8 @@ function criarModuloChecklist(cfg){
       const tagF=(d.tag||'').trim();
       const ft=`${fichaSec}.${nf} ${tagF?tagF+' – '+T.nome:T.nome+' (sem TAG)'}`; TOC.push({t:ft,p:doc.getNumberOfPages(),sub:true});
       y=band(ft,y);
-      const ident=[['TAG',d.tag||'-',cfg.lblLocal||'Localização',d.local||'-'],['Fabricante',d.fab||'-','Modelo',d.modelo||'-'],['Nº de série',d.serie||'-','Ano',d.ano||'-']];
+      const ident=cfg.semPlaca?[[cfg.lblTag||'TAG',d.tag||'-',cfg.lblLocal||'Localização',d.local||'-']]   /* v4.9: módulos sem placa (ex.: poda do pátio) */
+        :[['TAG',d.tag||'-',cfg.lblLocal||'Localização',d.local||'-'],['Fabricante',d.fab||'-','Modelo',d.modelo||'-'],['Nº de série',d.serie||'-','Ano',d.ano||'-']];
       const ex=(T.campos||[]).map(c=>[c[1],d[c[0]]||'-']); for(let k=0;k<ex.length;k+=2){ ident.push([ex[k][0],ex[k][1],ex[k+1]?ex[k+1][0]:'',ex[k+1]?ex[k+1][1]:'']); }
       y=tbl({startY:y, columnStyles:{0:{fontStyle:'bold',fillColor:C_BG,textColor:C_NAVY,cellWidth:40},2:{fontStyle:'bold',fillColor:C_BG,textColor:C_NAVY,cellWidth:40}}, body:ident, styles:{fontSize:8,cellPadding:1.5,lineColor:C_LINE,lineWidth:.2,textColor:INK}})-1;
       /* v4.7: faixa de classificação sem cortar o texto (antes: .slice(0,105)) – reduz a fonte e, se preciso, quebra em 2 linhas */
