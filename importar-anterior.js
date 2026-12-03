@@ -77,8 +77,14 @@ function montar(eq,se,novoItem,TIPOS){
   }
   if(tipo==='TI'){
     d.tipo=eq.categoria==='TP'?'TP':'TC'; d.un=kv(pick(p,'Tensão Máxima')); d.rel=pick(p,'Relação'); d.classe=pick(p,'Exatidão');
-    const ri=ensDe(eq,/isola/i)[0]; if(ri&&(ri.valores||[]).length) refs.ri_pm=ri.valores.map(v=>v.valor).join(' / ');
-    const ro=ensDe(eq,/Enrolamentos/i)[0]; if(ro&&d.tipo==='TC'){ refs.rs_r=ordem(ro,0); refs.rs_s=ordem(ro,1); refs.rs_t=ordem(ro,2); }
+    /* v5.3: planilha por unidade (TC1…TC3 / TP1…TP3) com os valores anteriores em cinza */
+    const pre=d.tipo, ri=ensDe(eq,/isola/i)[0], rl=ensDe(eq,/Relação/i)[0], ro=ensDe(eq,/Enrolamentos/i)[0];
+    const ser=Object.keys(p).filter(k=>/N° de Série T[CP]\d/.test(k)).map(k=>p[k]);
+    const n=Math.max(ser.length, ((ri||{}).valores||[]).length, ((rl||{}).valores||[]).length, ((ro||{}).valores||[]).length, pre==='TP'?2:3);
+    it.ti={vri:'', relnom:'', un:[]};
+    for(let i=0;i<n;i++){ const ant={}; if(ordem(ri,i)) ant.ri_pm=ordem(ri,i); if(ordem(rl,i)) ant.med=ordem(rl,i); if(ordem(ro,i)) ant[pre==='TP'?'rp':'rs']=ordem(ro,i);
+      it.ti.un.push({id:pre+(i+1), serie:ser[i]||'', ant}); }
+    if(ri&&(ri.valores||[]).length) refs.ri_pm=ri.valores.map(v=>v.valor).join(' / ');
   }
   if(tipo==='BM'){
     d.un=kv(pick(p,'Tensão Máxima'),true); d.desc=['Cabos',pick(p,'Modelo/Tipo'),pick(p,'Seção Transversal')].filter(Boolean).join(' ');

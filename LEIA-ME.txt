@@ -1,3 +1,28 @@
+XPA Inspeções – v5.3 (02/12/2026) · TC/TP por unidade e desenhos dos ensaios
+=============================================================================
+Inclui tudo da v5.1 e v5.2. Não mexe no site.
+
+ARQUIVOS (substituir/enviar no GitHub):
+  esquemas.js           NOVO – desenhos de ligação dos ensaios
+  importar-anterior.js, mod-checklist.js, mod-se.js, index.html, sw.js (VERSION = xpa-inspecoes-v5.3)
+
+TC / TP – PLANILHA POR UNIDADE
+  - Cada ficha de TC/TP tem uma linha por unidade (TC1, TC2, TC3 / TP1, TP2…), com "+ Unidade" e ✕ para remover.
+  - Isolamento: primário × massa, primário × secundário e secundário × massa, por unidade.
+  - Relação: TC – corrente primária injetada e corrente secundária medida (o app calcula a relação);
+    TP – relação do TTR (ou tensão aplicada e medida). O app calcula o erro pela relação nominal da placa
+    e aprova pela classe (0,3 / 0,6 / 1,2 %; 5P = 1 %; 10P e ANSI 10B/C = 3 %). Polaridade por unidade.
+  - Resistência ôhmica: secundário (TC) / primário e secundário (TP), com desvio entre unidades.
+  - Na importação do RT, os valores anteriores de cada unidade aparecem em cinza ("ant. …").
+  - Trabalhos antigos de TC/TP continuam com os campos antigos.
+
+DESENHOS "📐 Como ligar o ensaio"
+  Em cada ensaio, toque em "Como ligar o ensaio": desenho da ligação do instrumento + passo a passo.
+  Isolamento (trafo, disjuntor aberto/fechado, seccionadora, cabo, TC/TP, resistor, disjuntor BT), resistência
+  de contato, tempos de operação, mínima tensão das bobinas, TTR do trafo e do TP, relação do TC por injeção,
+  resistência ôhmica (trafo e TC/TP), corrente de excitação, tan δ, curva de excitação do TC, resistor de
+  aterramento, banco de baterias e resistência de aterramento.
+
 XPA Inspeções – v5.2 (02/12/2026) · Exportar para a próxima manutenção
 ======================================================================
 Inclui tudo da v5.1 (importar manutenção anterior). Não mexe no site.

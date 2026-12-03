@@ -207,7 +207,7 @@ function criarModuloChecklist(cfg){
     ${meds.map(g=>{ const gid=gidOf(g), off=ensOff(e,g), pt=porTxt(e,g);
       const mf=(f)=>Array.isArray(f[2])?sel(f[0],f[1],e.m,f[2].map(o=>[o,o||'—'])):field(f[0],f[1]+(refAnt(e,f[0])?` <span class="note">· anterior: ${esc(refAnt(e,f[0]))}</span>`:''),e.m,'text',refAnt(e,f[0])?'Anterior: '+esc(refAnt(e,f[0])):'',f[2]==='txt'?'':DEC);
       return `<div class="ens ${off?'off':''}" data-g="${gid}"><div class="eh"><b>${esc(g.g)}</b><label class="tg"><input type="checkbox" data-gon="${gid}" ${off?'':'checked'}> Realizar</label></div>
-      <div class="eb"><div class="grid">${g.f.map(mf).join('')}</div><div class="note">${esc(g.note||'')}</div><div class="por" data-por="${gid}">${pt?'Registrado por '+esc(pt):''}</div></div>
+      <div class="eb">${g.esq&&window.esqHTML?esqHTML(g.esq):''}<div class="grid">${g.f.map(mf).join('')}</div><div class="note">${esc(g.note||'')}</div><div class="por" data-por="${gid}">${pt?'Registrado por '+esc(pt):''}</div></div>
       <div class="em"><input data-gmot="${gid}" value="${esc(off?((e.ensOff||{})[gid]||''):'')}" placeholder="${esc(naAuto(e,g)?(g.naMotivo||'Não se aplica')+' (automático)':'Motivo (opcional) – ex.: não contratado, equipamento energizado')}"></div></div>`; }).join('')}
     <div id="medres" style="margin-top:10px"></div></div>`:''}
     ${T.ext&&comMeds?T.ext.html(e):''}

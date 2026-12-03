@@ -438,20 +438,20 @@ function trxRender(){ const e=TRE, box=document.getElementById('trx'); if(!e||!b
     <div><label>Tensão BT nominal (V)</label>${inp('vbt',t.vbt)}</div></div>
     <div class="note">A relação teórica de cada tap é calculada pela tensão AT do tap, a tensão BT e a ligação; pode ser digitada se preferir.</div>`;
   /* TTR */
-  h+=`<div class="tt">Relação de transformação (TTR) <button class="lbtn" data-tadd="ttr">+ Adicionar tap</button></div>`;
+  h+=`<div class="tt">Relação de transformação (TTR) <button class="lbtn" data-tadd="ttr">+ Adicionar tap</button></div>`+(window.esqHTML?esqHTML('ttr_tr'):'');
   t.ttr.forEach((b,bi)=>{ h+=`<div class="tw"><table><tr><th>Tap</th><th>Tensão AT do tap (V)</th><th></th></tr><tr><td>${inp(`ttr.${bi}.tap`,b.tap,50)}</td><td>${inp(`ttr.${bi}.vat`,b.vat,110)}</td><td>${x(`ttr.${bi}`)}</td></tr></table>
     <table><tr><th>Posição</th><th>Rel. teórica</th><th>Rel. medida</th><th>Erro (%)</th><th>Resultado</th><th></th></tr>${b.rows.map((r,ri)=>`<tr><td>${txt(`ttr.${bi}.rows.${ri}.pos`,r.pos,130)}</td><td>${inp(`ttr.${bi}.rows.${ri}.teo`,r.teo,80)}</td><td>${inp(`ttr.${bi}.rows.${ri}.med`,r.med,80)}</td><td class="c" data-c="ttr.${bi}.${ri}.e"></td><td class="c" data-c="ttr.${bi}.${ri}.s"></td><td>${x(`ttr.${bi}.rows.${ri}`)}</td></tr>`).join('')}</table>
     <div class="row" style="padding:4px 6px"><button class="lbtn" data-radd="ttr.${bi}">+ Linha</button></div></div>`; });
   if(!t.ttr.length) h+=`<div class="note">Nenhum tap. Toque em “+ Adicionar tap”: entram as 3 posições da ligação ${esc(t.lig)}.</div>`;
   /* resistência ôhmica */
-  h+=`<div class="tt">Resistência ôhmica dos enrolamentos <span class="row" style="gap:6px"><button class="lbtn" data-tadd="roat">+ Tap (AT)</button><button class="lbtn" data-tadd="robt">+ Enrolamento BT</button></span></div>
+  h+=`<div class="tt">Resistência ôhmica dos enrolamentos <span class="row" style="gap:6px"><button class="lbtn" data-tadd="roat">+ Tap (AT)</button><button class="lbtn" data-tadd="robt">+ Enrolamento BT</button></span></div>${window.esqHTML?esqHTML('ro_tr'):''}
    <div class="grid"><div><label>Material</label>${selU('ro.mat',t.ro.mat,Object.keys(TRX_MAT))}</div><div><label>Temperatura na medição (°C)</label>${inp('ro.temp',t.ro.temp)}</div><div><label>Corrigir para (°C)</label>${inp('ro.ref',t.ro.ref)}</div><div><label>Tolerância do erro (%)</label>${inp('ro.tol',t.ro.tol??'1')}</div></div>`;
   t.ro.blocos.forEach((b,bi)=>{ h+=`<div class="tw"><table><tr><th>Tap</th><th></th></tr><tr><td>${txt(`ro.blocos.${bi}.tap`,b.tap,60)}</td><td>${x(`ro.blocos.${bi}`)}</td></tr></table>
     <table><tr><th>Posição</th><th>Tensão</th><th></th><th>Corrente (A)</th><th>Medido</th><th></th><th>Corrigido</th><th>Erro (%)</th><th>Resultado</th><th></th></tr>${b.rows.map((r,ri)=>`<tr><td>${txt(`ro.blocos.${bi}.rows.${ri}.pos`,r.pos,80)}</td><td>${inp(`ro.blocos.${bi}.rows.${ri}.v`,r.v)}</td><td>${selU(`ro.blocos.${bi}.rows.${ri}.vu`,r.vu||'V',['V','mV'])}</td><td>${inp(`ro.blocos.${bi}.rows.${ri}.i`,r.i)}</td><td>${inp(`ro.blocos.${bi}.rows.${ri}.med`,r.med)}</td><td>${selU(`ro.blocos.${bi}.rows.${ri}.mu`,r.mu||'Ω',['Ω','mΩ'])}</td><td class="c" data-c="ro.${bi}.${ri}.c"></td><td class="c" data-c="ro.${bi}.${ri}.e"></td><td class="c" data-c="ro.${bi}.${ri}.s"></td><td>${x(`ro.blocos.${bi}.rows.${ri}`)}</td></tr>`).join('')}</table>
     <div class="row" style="padding:4px 6px"><button class="lbtn" data-radd="ro.${bi}">+ Linha</button></div></div>`; });
   h+=`<div class="note">Erro de cada linha em relação à média das fases do mesmo tap; aprovado até a tolerância (padrão XPA ± 1 %), atenção até 1,5 × a tolerância. Sem o valor medido, o app usa tensão ÷ corrente.</div>`;
   /* fator de potência */
-  h+=`<div class="tt">Fator de potência do transformador <button class="lbtn" data-radd="fp">+ Linha</button></div>
+  h+=`<div class="tt">Fator de potência do transformador <button class="lbtn" data-radd="fp">+ Linha</button></div>${window.esqHTML?esqHTML('fp_tr'):''}
    <div class="grid"><div><label>Temperatura do ensaio (°C)</label>${inp('fp.temp',t.fp.temp)}</div><div><label>Fator de correção para 20 °C (opcional)</label>${inp('fp.k',t.fp.k)}</div></div>
    <div class="tw"><table><tr><th>Modo</th><th>Tensão (kV)</th><th>Corrente (mA)</th><th>FP medido (%)</th><th>FP 20 °C (%)</th><th>Cap. (pF)</th><th>Resultado</th><th></th></tr>${t.fp.rows.map((r,ri)=>`<tr><td>${txt(`fp.rows.${ri}.modo`,r.modo,70)}</td><td>${inp(`fp.rows.${ri}.kv`,r.kv)}</td><td>${inp(`fp.rows.${ri}.i`,r.i)}</td><td>${inp(`fp.rows.${ri}.fp`,r.fp)}</td><td>${inp(`fp.rows.${ri}.fp20`,r.fp20)}</td><td>${inp(`fp.rows.${ri}.cap`,r.cap)}</td><td class="c" data-c="fp.${ri}.s"></td><td>${x(`fp.rows.${ri}`)}</td></tr>`).join('')}</table></div>`;
   /* buchas */
@@ -484,6 +484,82 @@ function trxCalc(){ const e=TRE, box=document.getElementById('trx'); if(!e||!box
   t.fp.rows.forEach((r,ri)=>{ const c=trxFP(e,t,r); set(`fp.${ri}.s`,'',c.st); const fi=box.querySelector(`[data-tp="fp.rows.${ri}.fp20"]`); if(fi) fi.placeholder=c.auto?fx(c.f20,3):''; });
   t.bu.rows.forEach((r,ri)=>{ const c=trxBU(t,r); set(`bu.${ri}.d`,fx(c.dv,2)); set(`bu.${ri}.s`,'',c.st); const fi=box.querySelector(`[data-tp="bu.rows.${ri}.fp20"]`); if(fi) fi.placeholder=c.auto?fx(c.f20,3):''; });
 }
+
+
+/* ======================= v5.3 – TC / TP: PLANILHA POR UNIDADE (TC1…TC3 / TP1…TP3) ======================= */
+function tixRelNom(d,t){ const o=num(t.relnom); if(o) return o; const ns=(String(d.rel||'').match(/\d+(?:[.,]\d+)*/g)||[]).map(x=>num(x.replace(/\.(?=\d{3}\b)/g,''))).filter(x=>x!==null);
+  return ns.length>=2&&ns[1]?ns[0]/ns[1]:null; }
+function tixLim(d){ const cl=String(d.classe||''); const me=cl.match(/^\s*(0[,.]3|0[,.]6|1[,.]2)\s*[PC]?/i); if(me) return num(me[1]); const mp=cl.match(/(\d+)\s*P/i), mb=cl.match(/(\d+(?:[.,]\d+)?)\s*[BC]\s*\d/i), mn=cl.match(/^\s*(\d+(?:[.,]\d+)?)/);
+  if(mp) return +mp[1]>=10?3:1; if(mb) return 3; if(mn){ const x=num(mn[1]); if(x&&x<=3) return x; } return 0.5; }
+const tixPref=d=>d.tipo==='TP'?'TP':'TC';
+function tixOf(e){ const d=e.d||{}; const t=e.ti||(e.ti={}); t.un=t.un||[];
+  if(!t.un.length){ const p=tixPref(d); for(let i=1;i<=3;i++) t.un.push({id:p+i}); }
+  if(t.vri===undefined) t.vri=''; if(t.relnom===undefined) t.relnom=''; return t; }
+function tixRel(d,t,u){ const nom=tixRelNom(d,t); let med=num(u.med), auto=false; const a=num(u.ap), b=num(u.ms);
+  if(med===null&&a!==null&&b) { med=a/b; auto=true; }
+  const err=(nom&&med!==null)?(med-nom)/nom*100:null; const L=tixLim(d);
+  return {nom,med,auto,err,lim:L,st:err===null?null:(Math.abs(err)<=L?'ok':Math.abs(err)<=L*1.5?'att':'nc')}; }
+function tixRI(e,u){ const lim=limRItrafo(kV((e.d||{}).un),true); const vs=['ri_pm','ri_ps','ri_sm'].map(k=>num(u[k])).filter(x=>x!==null);
+  if(!vs.length) return {st:null}; const mn=Math.min(...vs); const ev=evMin(mn,lim,'MΩ'); return {mn,st:ev?ev.st:null,lim}; }
+function tixRS(t,k){ const vs=t.un.map(u=>num(u[k])); return {vs, dv:desvioPct(vs)}; }
+function avaliarTIX(e){ const d=e.d||{}, t=tixOf(e), out=[]; const L=tixLim(d);
+  t.un.forEach(u=>{ const r=tixRI(e,u); if(r.st!==null) out.push({label:`${u.id} – menor resistência de isolamento`, val:fmtN(r.mn)+' MΩ', lim:r.lim?'≥ '+fmtN(r.lim)+' MΩ':'—', st:r.st});
+    const c=tixRel(d,t,u); if(c.err!==null) out.push({label:`${u.id} – erro de relação`, val:fx(c.err,3)+' %', lim:'≤ ± '+fmtN(L)+' %'+(d.classe?' (classe '+d.classe+')':''), st:c.st});
+    if(u.pol) out.push({label:`${u.id} – polaridade`, val:u.pol, lim:'Subtrativa', st:/Correta/.test(u.pol)?'ok':'nc'}); });
+  [['rs','secundário'],['rp','primário']].forEach(([k,n])=>{ const r=tixRS(t,k); if(r.dv!==null) out.push({label:`Resistência do enrolamento ${n} – desvio entre unidades`, val:fx(r.dv,2)+' %', lim:'≤ 5 %', st:r.dv<=5?'ok':r.dv<=10?'att':'nc'}); });
+  return out; }
+let TIE=null, TIREF=()=>{};
+const TI_EXT={
+  novo(it){ it.d._planilha=1; },
+  html(e){ return `<div class="ansi"><div class="sec">Ensaios por unidade (${esc(tixPref(e.d||{}))}1, ${esc(tixPref(e.d||{}))}2…)</div><div id="tix"></div></div>`; },
+  bind(e,refresh){ TIE=e; TIREF=refresh||(()=>{}); tixRender(); },
+  async pdf(K,e,y){ const d=e.d||{}, t=tixOf(e); const {INK}=K; const tp=d.tipo==='TP';
+    const ST={fontSize:7.4,cellPadding:1.2,lineColor:C_LINE,lineWidth:.2,textColor:INK,halign:'center',valign:'middle'};
+    const stc=c=>{ if(c.section!=='body') return; const s=String(c.cell.raw??''); if(s==='Aprovado') c.cell.styles.textColor=C_RES.ok; else if(s==='Reprovado') c.cell.styles.textColor=C_RES.nc; else if(s==='Atenção') c.cell.styles.textColor=C_RES.att; };
+    const tb=(head,body)=>{ y=K.tbl({startY:y,head:[head],body,styles:ST,headStyles:{fillColor:[19,36,74],textColor:255,halign:'center',fontStyle:'bold'},didParseCell:stc}); };
+    const tit=s=>{ y=K.ensure(y,24); y=K.para(s,y,{bold:true,size:9.5,color:C_NAVY}); };
+    const ri=t.un.filter(u=>['ri_pm','ri_ps','ri_sm'].some(k=>num(u[k])!==null)).map(u=>{ const r=tixRI(e,u); return [u.id,u.serie||'—',u.ri_pm||'—',u.ri_ps||'—',u.ri_sm||'—',trxLab(r.st)]; });
+    if(ri.length){ tit(`Resistência de isolamento (MΩ)${t.vri?' – '+t.vri+' kVcc':''}`); tb(['Unidade','Nº de série','Primário × massa','Primário × secundário','Secundário × massa','Resultado'],ri); }
+    const rl=t.un.map(u=>({u,c:tixRel(d,t,u)})).filter(x=>x.c.med!==null).map(({u,c})=>[u.id,u.ap||'—',u.ms||'—',fx(c.nom,3),fx(c.med,3),fx(c.err,3),u.pol||'—',trxLab(c.st)]);
+    if(rl.length){ tit(`${tp?'Relação de transformação (TTR)':'Relação de transformação (injeção de corrente)'} – relação nominal ${d.rel||fx(tixRelNom(d,t),3)} · aceitação ± ${fmtN(tixLim(d))} %${d.classe?' (classe '+d.classe+')':''}`);
+      tb(['Unidade',tp?'Tensão aplicada (V)':'Corrente primária (A)',tp?'Tensão secundária (V)':'Corrente secundária (A)','Relação nominal','Relação medida','Erro (%)','Polaridade','Resultado'],rl); }
+    const rs=t.un.filter(u=>num(u.rs)!==null||num(u.rp)!==null).map(u=>tp?[u.id,u.rp||'—',u.rs||'—']:[u.id,u.rs||'—']);
+    if(rs.length){ const a=tixRS(t,'rs'); tit(`Resistência ôhmica dos enrolamentos (Ω)${a.dv!==null?' – desvio entre unidades '+fx(a.dv,2)+' % (≤ 5 %)':''}`); tb(tp?['Unidade','Primário (Ω)','Secundário (Ω)']:['Unidade','Secundário S1-S2 (Ω)'],rs); }
+    return y; },
+  excelRows(e){ const d=e.d||{}, t=tixOf(e), out=[]; t.un.forEach(u=>{ const c=tixRel(d,t,u); if(c.med!==null) out.push([`${u.id} – relação`,fx(c.med,3),`nominal ${fx(c.nom,3)} · erro ${fx(c.err,3)} % (± ${fmtN(c.lim)} %)`,trxLab(c.st),c.st]);
+    const r=tixRI(e,u); if(r.st!==null) out.push([`${u.id} – isolamento (menor)`,fmtN(r.mn)+' MΩ',r.lim?'≥ '+fmtN(r.lim)+' MΩ':'',trxLab(r.st),r.st]); }); return out; },
+};
+function tixRender(){ const e=TIE, box=document.getElementById('tix'); if(!e||!box) return; const d=e.d||{}, t=tixOf(e), tp=d.tipo==='TP';
+  const inp=(i,k,w)=>{ const u=t.un[i], a=(u.ant||{})[k]; return `<input data-ui="${i}" data-uk="${k}" value="${esc(u[k]??'')}" ${k==='serie'||k==='id'?'':DEC} placeholder="${a?'ant. '+esc(a):''}" style="min-width:${w||70}px">`; };
+  const pol=i=>`<select data-ui="${i}" data-uk="pol">${['','Correta (subtrativa)','Invertida'].map(o=>`<option value="${o}" ${t.un[i].pol===o?'selected':''}>${o||'—'}</option>`).join('')}</select>`;
+  const x=i=>`<button class="x" data-ux="${i}" title="Remover">✕</button>`;
+  const nom=tixRelNom(d,t);
+  box.innerHTML=`<div class="card"><div class="grid">
+    <div><label>Relação nominal (placa)</label><input data-tt="relnom" value="${esc(t.relnom)}" ${DEC} placeholder="${nom?fx(nom,3)+' (de '+esc(d.rel||'')+')':'Ex.: 120'}"></div>
+    <div><label>Tensão do ensaio de isolamento (kVcc)</label><input data-tt="vri" value="${esc(t.vri)}" ${DEC} placeholder="Ex.: 5,0"></div></div>
+    <div class="note">Uma linha por unidade do conjunto. Valores em cinza = manutenção anterior. Aceitação da relação: ± ${fmtN(tixLim(d))} %${d.classe?' (classe '+esc(d.classe)+')':' (informe a classe nos dados)'}.</div>
+    <div class="tt">Resistência de isolamento (MΩ) <button class="lbtn" data-uadd="1">+ Unidade</button></div>${window.esqHTML?esqHTML('ri_ti'):''}
+    <div class="tw"><table><tr><th>Unidade</th><th>Nº de série</th><th>Prim. × massa</th><th>Prim. × sec.</th><th>Sec. × massa</th><th>Resultado</th><th></th></tr>
+    ${t.un.map((u,i)=>`<tr><td>${inp(i,'id',60)}</td><td>${inp(i,'serie',110)}</td><td>${inp(i,'ri_pm')}</td><td>${inp(i,'ri_ps')}</td><td>${inp(i,'ri_sm')}</td><td class="c" data-tc="ri.${i}"></td><td>${x(i)}</td></tr>`).join('')}</table></div>
+    <div class="tt">${tp?'Relação de transformação – TTR':'Relação e polaridade – injeção de corrente'}</div>${window.esqHTML?esqHTML(tp?'ttr_tp':'rel_tc'):''}
+    <div class="tw"><table><tr><th>Unidade</th><th>${tp?'V aplicada (prim.)':'I primária (A)'}</th><th>${tp?'V medida (sec.)':'I secundária (A)'}</th><th>Relação medida</th><th>Erro (%)</th><th>Polaridade</th><th>Resultado</th></tr>
+    ${t.un.map((u,i)=>`<tr><td class="c">${esc(u.id)}</td><td>${inp(i,'ap')}</td><td>${inp(i,'ms')}</td><td>${inp(i,'med',80)}</td><td class="c" data-tc="er.${i}"></td><td>${pol(i)}</td><td class="c" data-tc="rl.${i}"></td></tr>`).join('')}</table></div>
+    <div class="note">${tp?'Com o TTR, digite direto a relação medida. Com tensão aplicada e medida, o app calcula a relação.':'Relação medida = corrente primária ÷ corrente secundária (calculada se você informar as duas), ou digite a relação do instrumento.'}</div>
+    <div class="tt">Resistência ôhmica dos enrolamentos (Ω)</div>${window.esqHTML?esqHTML('rs_tc'):''}
+    <div class="tw"><table><tr><th>Unidade</th>${tp?'<th>Primário (Ω)</th>':''}<th>Secundário (Ω)</th></tr>
+    ${t.un.map((u,i)=>`<tr><td class="c">${esc(u.id)}</td>${tp?`<td>${inp(i,'rp')}</td>`:''}<td>${inp(i,'rs')}</td></tr>`).join('')}</table></div>
+    <div class="note" data-tc="rsd"></div></div>`;
+  box.querySelectorAll('[data-ui]').forEach(el=>{ const fn=()=>{ t.un[+el.dataset.ui][el.dataset.uk]=el.value; saveCur(); tixCalc(); TIREF(); }; el.oninput=fn; el.onchange=fn; });
+  box.querySelectorAll('[data-tt]').forEach(el=>el.oninput=()=>{ t[el.dataset.tt]=el.value; saveCur(); tixCalc(); TIREF(); });
+  box.querySelectorAll('[data-ux]').forEach(b=>b.onclick=()=>confirmBox('Remover esta unidade?',()=>{ t.un.splice(+b.dataset.ux,1); saveCur(); tixRender(); TIREF(); }));
+  box.querySelector('[data-uadd]').onclick=()=>{ t.un.push({id:tixPref(d)+(t.un.length+1)}); saveCur(); tixRender(); TIREF(); };
+  tixCalc(); }
+function tixCalc(){ const e=TIE, box=document.getElementById('tix'); if(!e||!box) return; const d=e.d||{}, t=tixOf(e);
+  const set=(k,h)=>{ const c=box.querySelector(`[data-tc="${k}"]`); if(c) c.innerHTML=h; };
+  const pl=st=>st?pill(st==='att'?'warn':st==='nc'?'bad':'ok',trxLab(st)):'—';
+  t.un.forEach((u,i)=>{ set('ri.'+i,pl(tixRI(e,u).st)); const c=tixRel(d,t,u); set('er.'+i,fx(c.err,3)); set('rl.'+i,pl(c.st));
+    const mi=box.querySelector(`[data-ui="${i}"][data-uk="med"]`); if(mi&&c.auto) mi.placeholder=fx(c.med,3); });
+  const r=tixRS(t,'rs'); set('rsd',r.dv!==null?`Desvio entre unidades (secundário): <b>${fx(r.dv,2)} %</b> – até 5 % bom; até 10 % atenção.`:''); }
 
 const TIPOS={
  TR:{nome:'Transformador de força', grupo:'MT/AT', icone:'⚡', ext:TR_EXT,
@@ -570,7 +646,7 @@ const TIPOS={
    {g:'Corrente de fuga (mA)', f:[['fuga_r','Fase R'],['fuga_s','Fase S'],['fuga_t','Fase T']], note:'Comparar à referência do fabricante; acima dela: não conforme.'},
    {g:'Resistência de isolamento (MΩ)', f:[['ri_r','Fase R'],['ri_s','Fase S'],['ri_t','Fase T']], note:'Referência: ≥ 1000 MΩ.'},
   ]},
- TI:{nome:'TC / TP (instrumentos)', grupo:'MT/AT', icone:'📐',
+ TI:{nome:'TC / TP (instrumentos)', grupo:'MT/AT', icone:'📐', ext:TI_EXT,
   campos:[['un','Tensão nominal (kV)'],['tipo','Tipo',['TC','TP','TC + TP']],['rel','Relação nominal'],['classe','Classe de exatidão (ex.: 0,3C25 · 10P20)'],['vk_ref','Tensão de joelho do fabricante (V)'],['burden_nom','Carga nominal (VA)']],
   items:[
    ['isol','Isolação externa: trincas, sujidade','NBR 6856 / 6855','A'],
@@ -581,11 +657,11 @@ const TIPOS={
    ['fus','Fusíveis de proteção dos TPs','Estudo de proteção','B'],
   ],
   meds:[
-   {g:'Resistência de isolamento (MΩ)', f:[['ri_pm','Primário – massa'],['ri_ps','Primário – secundário'],['ri_sm','Secundário – massa']], note:'Mínimo conforme NETA MTS Tab. 100.5 (seco).'},
-   {g:'Relação', f:[['rel_desvio','Maior desvio da relação nominal (%)']], note:'TP: ≤ 0,5 %. TC: conforme classe de exatidão.'},
-   {id:'relpol', g:'Relação e polaridade por fase', f:[['relf_r','Erro de relação fase R (%)'],['relf_s','Erro de relação fase S (%)'],['relf_t','Erro de relação fase T (%)'],['pol','Polaridade',['','Correta (subtrativa)','Invertida']]], note:'Limite pela classe de exatidão: 0,3 / 0,6 / 1,2 % (medição); 5P = 1 % e 10P = 3 % (proteção). Sem classe informada: 0,5 %.'},
+   {legado:true, quando:d=>!d._planilha, g:'Resistência de isolamento (MΩ)', f:[['ri_pm','Primário – massa'],['ri_ps','Primário – secundário'],['ri_sm','Secundário – massa']], note:'Mínimo conforme NETA MTS Tab. 100.5 (seco).'},
+   {legado:true, quando:d=>!d._planilha, g:'Relação', f:[['rel_desvio','Maior desvio da relação nominal (%)']], note:'TP: ≤ 0,5 %. TC: conforme classe de exatidão.'},
+   {id:'relpol', legado:true, quando:d=>!d._planilha, g:'Relação e polaridade por fase', f:[['relf_r','Erro de relação fase R (%)'],['relf_s','Erro de relação fase S (%)'],['relf_t','Erro de relação fase T (%)'],['pol','Polaridade',['','Correta (subtrativa)','Invertida']]], note:'Limite pela classe de exatidão: 0,3 / 0,6 / 1,2 % (medição); 5P = 1 % e 10P = 3 % (proteção). Sem classe informada: 0,5 %.'},
    {id:'excit', quando:d=>d.tipo!=='TP', naMotivo:'Não se aplica: TP', g:'Curva de excitação (saturação) do TC', f:[['vk','Tensão de joelho medida (V)'],['ik','Corrente no joelho (mA)']], note:'Joelho dentro de ± 10 % da curva do fabricante (NETA MTS – critério adotado). Anexe a foto da curva em "Outras fotos".'},
-   {id:'rsec', quando:d=>d.tipo!=='TP', naMotivo:'Não se aplica: TP', g:'Resistência ôhmica do secundário (Ω)', f:[['rs_r','Fase R'],['rs_s','Fase S'],['rs_t','Fase T']], note:'TCs iguais: desvio entre fases ≤ 5 % bom; até 10 % atenção.'},
+   {id:'rsec', legado:true, quando:d=>d.tipo!=='TP'&&!d._planilha, naMotivo:'Não se aplica: TP', g:'Resistência ôhmica do secundário (Ω)', f:[['rs_r','Fase R'],['rs_s','Fase S'],['rs_t','Fase T']], note:'TCs iguais: desvio entre fases ≤ 5 % bom; até 10 % atenção.'},
    {id:'burden', g:'Carga (burden) do circuito secundário', f:[['burden','Carga medida (VA)']], note:'Deve ser menor ou igual à carga nominal do TC/TP.'},
   ]},
  BM:{nome:'Barramentos, cabos e muflas MT', grupo:'MT/AT', icone:'➖',
@@ -727,6 +803,14 @@ TIPOS.RP={nome:'Relé de proteção (ensaio por injeção)', grupo:'Proteção',
    {g:'Teste de trip real (relé + disjuntor)', f:[['t_trip','Tempo total de abertura medido (ms)'],['t_ref','Tempo esperado (ms)']], note:'Tempo medido até 10 % acima do esperado: conforme. Os ensaios das funções ANSI ficam na seção abaixo.'},
   ]};
 const TIPOS_ORD=['TR','DJ','SC','PR','TI','BM','QB','DB','RP','PC','AT','RA','CG'];
+/* v5.3 – desenho de ligação de cada ensaio (esquemas.js) */
+const ESQ_MAPA={TR:{'Resistência de isolamento (MΩ)':'ri_tr',exc:'exc_tr'},
+  DJ:{'Resistência de isolamento (MΩ)':'ri_dj',rim:'ri_djf','Resistência de contato (µΩ)':'rc','Tempos de operação (ms)':'tempos',vmin:'vmin'},
+  SC:{'Resistência de contato (µΩ)':'rc','Resistência de isolamento (MΩ)':'ri_sc'},
+  TI:{excit:'exc_tc'}, BM:{'Resistência de isolamento fase – terra (MΩ)':'ri_cabo'},
+  DB:{'Resistência de contato (µΩ)':'rc',ridb:'ri_db'}, PC:{'Banco de baterias':'bat'}, AT:{'Medições':'malha'},
+  RA:{'Resistência de isolamento (MΩ)':'ri_ra','Resistência ôhmica do resistor (Ω)':'ro_ra'}};
+for(const [k,mp] of Object.entries(ESQ_MAPA)) for(const g of (TIPOS[k].meds||[])){ const q=mp[g.id]||mp[g.g]; if(q) g.esq=q; }
 function avaliarMeds(e,h){
   const T=TIPOS[e.tipo], m=e.m||{}, d=e.d||{}, out=[];
   const v=(k)=>num(m[k]);
@@ -838,6 +922,7 @@ function avaliarMeds(e,h){
     const vk=v('vk'), vr=num(d.vk_ref); if(vk!==null){ if(vr){ const p=(vk-vr)/vr*100; add('Tensão de joelho (desvio '+f1(p,1)+' %)',vk,'V',{st:Math.abs(p)<=10?'ok':Math.abs(p)<=20?'att':'nc',lim:'± 10 % de '+fmtN(vr)+' V'}); } else add('Tensão de joelho',vk,'V',null); }
     const rs=desvioPct([v('rs_r'),v('rs_s'),v('rs_t')]); if(rs!==null) add('Resist. do secundário – desvio entre fases',rs,'%',{st:faixa3(rs,5,10),lim:'≤ 5 %'});
     const bu=v('burden'), bn=num(d.burden_nom); if(bu!==null) add('Carga do secundário',bu,'VA',bn?{st:bu<=bn?'ok':'nc',lim:'≤ '+fmtN(bn)+' VA'}:null);
+    if(d._planilha) avaliarTIX(e).forEach(x=>out.push(x));
   }
   if(e.tipo==='BM'){
     const isol=m.vlf_isol||'XLPE / PE'; const C={'XLPE / PE':{td:[4,50],dtd:[5,80]},'EPR':{td:[35,120],dtd:[5,100]}}[isol];
