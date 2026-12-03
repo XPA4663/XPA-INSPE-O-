@@ -1,3 +1,49 @@
+XPA Inspeções – v5.2 (02/12/2026) · Exportar para a próxima manutenção
+======================================================================
+Inclui tudo da v5.1 (importar manutenção anterior). Não mexe no site.
+
+ARQUIVOS (substituir/enviar no GitHub): importar-anterior.js, mod-checklist.js, mod-se.js, index.html, sw.js (VERSION = xpa-inspecoes-v5.2)
+
+NOVO: botão "📤 Exportar para a próxima manutenção" (tela do trabalho, módulo de subestação)
+  - Gera o arquivo Manutencao_anterior_<cliente>_<data>.json direto do trabalho, sem passar por PDF.
+  - Vai com: equipamentos por subestação, dados de placa (já corrigidos em campo), valores de todos os ensaios,
+    não conformidades/atenções e recomendações (aparecem como ⚠️ na próxima manutenção).
+  - Na próxima parada: Novo trabalho > "📥 Importar manutenção anterior" > esse arquivo.
+  - Guarde o arquivo junto do relatório no Drive (pasta do cliente).
+  - Ainda não vão no arquivo: a planilha por tap do transformador (TTR/resistência por tap) e os ajustes/ensaios ANSI dos relés.
+
+XPA Inspeções – v5.1 (02/12/2026) · Importar manutenção anterior
+=================================================================
+Feito sobre a v5.0 do GitHub (02/12/2026). Não mexe no site (Área do Cliente).
+
+ARQUIVOS (substituir/enviar no GitHub):
+  importar-anterior.js  NOVO – lê o arquivo da manutenção anterior (.json) e cria os equipamentos
+  mod-checklist.js      lista e relatório agrupados por subestação; cartão "Manutenção anterior" em cada equipamento
+  mod-se.js             novo tipo "Disjuntor BT (aberto / caixa moldada)"; disjuntor MT/AT com RI fase–massa por polo
+  index.html            carrega importar-anterior.js
+  sw.js                 VERSION = xpa-inspecoes-v5.1 e importar-anterior.js na lista offline
+
+COMO USAR (técnico, no celular)
+  1. Novo trabalho > Manutenção preventiva de subestação.
+  2. Botão "📥 Importar manutenção anterior" > escolha o arquivo (ex.: Libbs_manutencao_anterior_RT-25001.json).
+  3. Marque as subestações desta parada e toque em Importar. Cliente, local e subestação são preenchidos se estiverem vazios.
+  4. A lista fica separada por subestação, com "x/y concluídos" em cada uma.
+  5. Em cada equipamento:
+     - os dados de placa já vêm preenchidos;
+     - no cartão "Manutenção anterior", marque Confere ou Divergente em cada dado (ou "Marcar todos como Confere").
+       Em Divergente, anote o valor encontrado e corrija também o campo nos dados do equipamento;
+     - avisos ⚠️ mostram o que precisa ser conferido (nº de série repetido, ficha antiga etc.);
+     - os campos dos ensaios vêm em branco, com "anterior: X" ao lado; os valores completos ficam em
+       "Valores dos ensaios anteriores".
+  6. Equipamento que não existe mais: excluir. Equipamento novo: "+ Adicionar equipamento" (escolha a subestação em Localização).
+
+RELATÓRIO
+  - Fichas numeradas por subestação (ex.: 5.3.2), com a subestação no sumário.
+  - Cada ficha mostra os dados de placa divergentes (anterior × encontrado) e a tabela dos valores da manutenção anterior.
+  - Pendências: avisa os equipamentos com placa não conferida.
+
+
+----- versão anterior -----
 XPA Inspeções – v5.0 (01/12/2026) · Revisão antes de publicar
 =============================================================
 Feito sobre a versão do GitHub de 01/12/2026 (v4.9.1). Requer a Área do Cliente v3.0 no site.

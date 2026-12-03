@@ -533,6 +533,7 @@ const TIPOS={
   ],
   meds:[
    {g:'Resistência de isolamento (MΩ)', f:[['ri_r','Polo R (aberto, entre terminais)'],['ri_s','Polo S'],['ri_t','Polo T'],['ri_m','Fase – massa (fechado)']], note:'Mínimo conforme NETA MTS Tab. 100.1 pela tensão nominal.'},
+   {id:'rim', g:'Resistência de isolamento fase – massa por polo, fechado (MΩ)', f:[['rim_r','Polo R'],['rim_s','Polo S'],['rim_t','Polo T']], note:'v5.1: mesmo ensaio do padrão de relatório XPA (fechado, cada polo contra a massa). Mínimo conforme NETA MTS Tab. 100.1.'},
    {g:'Resistência de contato (µΩ)', f:[['rc_r','Polo R'],['rc_s','Polo S'],['rc_t','Polo T']], note:'Comparar ao fabricante; desvio entre polos ≤ 50 % do menor valor (NETA MTS).'},
    {g:'Tempos de operação (ms)', f:[['tab_r','Abertura R'],['tab_s','Abertura S'],['tab_t','Abertura T'],['tfe_r','Fechamento R'],['tfe_s','Fechamento S'],['tfe_t','Fechamento T']], note:'Simultaneidade entre polos: ≤ 2,8 ms na abertura (1/6 ciclo) e ≤ 4,2 ms no fechamento (1/4 ciclo), 60 Hz.'},
    {id:'vmin', g:'Mínima tensão de operação das bobinas (Vcc)', f:[['vmin_ab','Bobina de abertura'],['vmin_ab2','2ª bobina de abertura (se houver)'],['vmin_fe','Bobina de fechamento']], note:'Deve operar com até 70 % (abertura) e 85 % (fechamento) da tensão de comando; a abertura não deve operar abaixo de 30 % (NBR IEC 62271-1). Informe a tensão de comando nos dados do equipamento.'},
@@ -685,6 +686,26 @@ const TIPOS={
   ],
   meds:[]},
 };
+/* v5.1 – Disjuntor de baixa tensão (aberto / caixa moldada), no padrão das fichas do RT de manutenção */
+TIPOS.DB={nome:'Disjuntor BT (aberto / caixa moldada)', grupo:'BT', icone:'🔘',
+  campos:[['un','Tensão nominal (kV)','','0,69'],['in','Corrente nominal (A)'],['icc','Capacidade de interrupção (kA)'],['rele','Relé / disparador (modelo)'],
+          ['aj_l','Ajuste longo – L (x In)'],['aj_tl','Tempo L (s)'],['aj_s','Ajuste curto – S (x In)'],['aj_ts','Tempo S (s)'],['aj_i','Instantâneo – I (x In)'],['aj_g','Terra – G (x In)'],['rc_ref','Resist. de contato de referência (µΩ)']],
+  items:[
+   ['geral','Estado geral, limpeza e fixação','Fabricante','C'],
+   ['cam','Câmaras de extinção e contatos principais','Fabricante','B'],
+   ['mec','Mecanismo de operação: abertura, fechamento e molas','Fabricante','B'],
+   ['disp','Relé / disparador: ajustes conferidos com o estudo','Estudo de proteção','A'],
+   ['aux','Contatos auxiliares, bobinas e motor (se houver)','Fabricante','B'],
+   ['extr','Gaveta / extração e intertravamentos','NBR IEC 60947-2','A'],
+   ['term','Reaperto dos terminais e barramentos','NETA MTS','B'],
+   ['aterr','Aterramento da carcaça / gaveta','NBR 5410','A'],
+   ['placa','Placa de identificação legível','NBR IEC 60947-2','C'],
+  ],
+  meds:[
+   {g:'Resistência de contato (µΩ)', f:[['rc_r','Polo R'],['rc_s','Polo S'],['rc_t','Polo T']], note:'Comparar ao fabricante e ao histórico; desvio entre polos ≤ 50 % do menor valor (NETA MTS).'},
+   {id:'ridb', g:'Resistência de isolamento (MΩ)', f:[['ri_r','Fase R – massa'],['ri_s','Fase S – massa'],['ri_t','Fase T – massa'],['ri_v','Tensão aplicada (Vcc)']], note:'Mínimo 100 MΩ a 1.000 Vcc (NETA MTS Tab. 100.1, até 1 kV).'},
+   {id:'disparo', g:'Ensaio do disparador (injeção)', f:[['dp_l','Tempo de atuação L (s)'],['dp_s','Tempo de atuação S (s)'],['dp_i','Tempo de atuação I (ms)'],['dp_res','Resultado',['','Aprovado','Reprovado']]], note:'Injeção primária ou secundária conforme o fabricante. Comparar com a curva do disparador e com os ajustes.'},
+  ]};
 TIPOS.RP={nome:'Relé de proteção (ensaio por injeção)', grupo:'Proteção', icone:'🎛️', ext:RP_EXT,
   campos:[['circuito','Circuito protegido','','Ex.: Entrada 13,8 kV'],['fw','Firmware'],['vaux','Tensão auxiliar (Vcc)'],['rtc','RTC fase (A/A)'],['rtcn','RTC neutro (A/A)'],['rtp','RTP (V/V)'],['freq','Frequência (Hz)',['60','50']],['estudo','Estudo de seletividade (ref. / revisão)'],['mala','Mala de ensaio (modelo / série)']],
   items:[
@@ -705,7 +726,7 @@ TIPOS.RP={nome:'Relé de proteção (ensaio por injeção)', grupo:'Proteção',
   meds:[
    {g:'Teste de trip real (relé + disjuntor)', f:[['t_trip','Tempo total de abertura medido (ms)'],['t_ref','Tempo esperado (ms)']], note:'Tempo medido até 10 % acima do esperado: conforme. Os ensaios das funções ANSI ficam na seção abaixo.'},
   ]};
-const TIPOS_ORD=['TR','DJ','SC','PR','TI','BM','QB','RP','PC','AT','RA','CG'];
+const TIPOS_ORD=['TR','DJ','SC','PR','TI','BM','QB','DB','RP','PC','AT','RA','CG'];
 function avaliarMeds(e,h){
   const T=TIPOS[e.tipo], m=e.m||{}, d=e.d||{}, out=[];
   const v=(k)=>num(m[k]);
@@ -730,7 +751,10 @@ function avaliarMeds(e,h){
     const lim=e.tipo==='PR'?1000:limRI(volts);
     [['ri_r','RI fase R'],['ri_s','RI fase S'],['ri_t','RI fase T'],['ri_m','RI fase – massa']].forEach(([k,l])=>{ if(k in m||v(k)!==null) add(l,v(k),'MΩ',evMin(v(k),lim,'MΩ')); });
   }
-  if(e.tipo==='DJ'||e.tipo==='SC'){
+  if(e.tipo==='DJ'){ const lim=limRI(volts); [['rim_r','RI fase – massa polo R'],['rim_s','RI fase – massa polo S'],['rim_t','RI fase – massa polo T']].forEach(([k,l])=>{ if(v(k)!==null) add(l,v(k),'MΩ',evMin(v(k),lim,'MΩ')); }); }
+  if(e.tipo==='DB'){ [['ri_r','RI fase R – massa'],['ri_s','RI fase S – massa'],['ri_t','RI fase T – massa']].forEach(([k,l])=>{ if(v(k)!==null) add(l,v(k),'MΩ',evMin(v(k),100,'MΩ')); });
+    const dr=m.dp_res; if(dr) add('Ensaio do disparador',null,'',{st:dr==='Aprovado'?'ok':'nc',lim:'Atuação na curva'},true); }
+  if(e.tipo==='DJ'||e.tipo==='SC'||e.tipo==='DB'){
     const rc=[v('rc_r'),v('rc_s'),v('rc_t')], ref=num(d.rc_ref);
     rc.forEach((x,i)=>{ if(x!==null) add('Resist. de contato '+'RST'[i],x,'µΩ',ref!==null?evMax(x,ref,'µΩ',1):null); });
     const dv=rc.filter(x=>x!==null); if(dv.length>=2){ const mn=Math.min(...dv), mx=Math.max(...dv); const p=mn>0?(mx-mn)/mn*100:null; if(p!==null) add('Desvio entre polos (contato)',p,'%',{st:p<=50?'ok':'nc',lim:'≤ 50 %'}); }
@@ -902,7 +926,7 @@ const novoHSE=()=>({subestacao:'', tensoes:'', potencia:'', equipe:'', acompanha
 criarModuloChecklist({
   k:'se', nome:'Manutenção preventiva de subestação', curto:'Subestação', icone:'🏭',
   desc:'Equipamentos AT/MT/BT, proteção, aterramento e civil – checklist, ensaios com limites e plano de ação.',
-  TIPOS, TIPOS_ORD, avaliar:avaliarMeds, grupos:GRUPOS_SE, itemNome:'equipamento', hTitulo:'subestacao',
+  TIPOS, TIPOS_ORD, avaliar:avaliarMeds, grupos:GRUPOS_SE, itemNome:'equipamento', hTitulo:'subestacao', importar:true,
   novoH:()=>Object.assign(novoHSE(),{condicao:CONDICOES[0]}), jobFields:(h)=>jobFieldsSE(h,false),
   capaRows:capaSE('DATA DA MANUTENÇÃO'), identRows:identSE('Data da manutenção'), condRows:condSE,
   assinLinha:(h)=>h.equipe?`Equipe executante: ${h.equipe}`:'',
@@ -923,7 +947,7 @@ criarModuloChecklist({
 criarModuloChecklist({
   k:'visual', nome:'Inspeção visual de subestação', curto:'Insp. visual SE', icone:'👁️',
   desc:'Vistoria externa dos equipamentos AT/MT/BT, aterramento e civil – checklist e fotos, sem ensaios.',
-  TIPOS, TIPOS_ORD, comMeds:false, grupos:GRUPOS_SE, itemNome:'equipamento', hTitulo:'subestacao',
+  TIPOS, TIPOS_ORD, comMeds:false, grupos:GRUPOS_SE, itemNome:'equipamento', hTitulo:'subestacao', importar:true,
   novoH:()=>Object.assign(novoHSE(),{condicao:'Energizada (inspeção externa)'}), jobFields:(h)=>jobFieldsSE(h,true),
   capaRows:capaSE('DATA DA INSPEÇÃO'), identRows:identSE('Data da inspeção'), condRows:condSE,
   lblDiag:'Constatações', phDiag:'Ex.: oxidação nos terminais do TR-01; vegetação junto à cerca',

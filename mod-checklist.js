@@ -83,6 +83,44 @@ function criarModuloChecklist(cfg){
     if(T.ext&&T.ext.novo) T.ext.novo(it,base);
     return it;
   }
+  /* v5.1 – manutenção anterior importada (e.ant) e subestação de cada equipamento (e.se) */
+  const temSE=()=>(CUR.items||[]).some(e=>e.se);
+  const ordemSE=(eqs)=>{ const o=[]; eqs.forEach(e=>{ const s=e.se||''; if(!o.includes(s)) o.push(s); }); return o; };
+  const refAnt=(e,k)=>(e.ant&&e.ant.refs&&e.ant.refs[k])||'';
+  const confStatus=(e)=>{ if(!e.ant||!(e.ant.placa||[]).length) return null; const c=e.conf||{}; const tot=e.ant.placa.length;
+    const ok=e.ant.placa.filter(([k])=>(c[k]||{}).s==='C').length, dv=e.ant.placa.filter(([k])=>(c[k]||{}).s==='D').length; return {tot,ok,dv,feitos:ok+dv}; };
+  function antHTML(e){
+    if(!e.ant) return '';
+    const a=e.ant, c=e.conf||{};
+    const placa=(a.placa||[]).map(([k,v])=>{ const r=c[k]||{}; return `<div class="pc ${r.s==='D'?'dv':''}" data-pk="${esc(k)}"><div class="pl"><span>${esc(k)}</span><b>${esc(v)}</b></div>
+      <div class="seg">${[['C','Confere'],['D','Divergente']].map(([s,l])=>`<button type="button" data-ps="${s}" class="${r.s===s?'on s-'+(s==='C'?'C':'NC'):''}">${l}</button>`).join('')}</div>
+      <input data-pv placeholder="Valor encontrado na placa" value="${esc(r.v||'')}"></div>`; }).join('');
+    const ens=(a.ensaios||[]).filter(x=>(x.valores||[]).length||x.resultado).map(x=>`<div class="ae"><b>${esc(x.ensaio)}</b>${x.resultado?` · <span class="note">${esc(x.resultado)}</span>`:''}
+      ${(x.valores||[]).length?`<div class="av">${x.valores.map(v=>`<span>${esc(v.ponto)}: <b>${esc(v.valor)}</b></span>`).join('')}</div>`:''}</div>`).join('');
+    return `<div class="sec">Manutenção anterior – ${esc(a.fonte||'')}</div>
+    <div class="card ant" id="antc">
+      ${(a.conferir||[]).length?`<div class="aviso">⚠️ ${a.conferir.map(esc).join('<br>⚠️ ')}</div>`:''}
+      ${placa?`<div class="note" style="margin:2px 0 6px">Confira os dados de placa trazidos do relatório anterior. Em <b>Divergente</b>, anote o valor encontrado – ele substitui o anterior no relatório.</div>
+      <div class="row" style="margin-bottom:6px"><button type="button" class="sm" id="pall">✔ Marcar todos como Confere</button></div>${placa}`:''}
+      ${ens?`<details style="margin-top:8px"><summary><b>Valores dos ensaios anteriores</b> (referência)</summary>${ens}</details>`:''}
+    </div>`;
+  }
+  function antBind(e,after){
+    const box=document.getElementById('antc'); if(!box) return; e.conf=e.conf||{};
+    const set=(k,s)=>{ const r=e.conf[k]||(e.conf[k]={}); r.s=s; };
+    box.querySelectorAll('[data-pk]').forEach(row=>{ const k=row.dataset.pk;
+      row.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{ const r=e.conf[k]||{}; set(k, r.s===b.dataset.ps?'':b.dataset.ps);
+        row.querySelectorAll('[data-ps]').forEach(x=>x.className=(x.dataset.ps===e.conf[k].s)?'on s-'+(x.dataset.ps==='C'?'C':'NC'):''); row.classList.toggle('dv',e.conf[k].s==='D'); saveCur(); after&&after(); });
+      row.querySelector('[data-pv]').oninput=(ev)=>{ const r=e.conf[k]||(e.conf[k]={}); r.v=ev.target.value; if(r.v&&!r.s){ r.s='D'; row.classList.add('dv'); row.querySelectorAll('[data-ps]').forEach(x=>x.className=x.dataset.ps==='D'?'on s-NC':''); } saveCur(); };
+    });
+    const pa=document.getElementById('pall'); if(pa) pa.onclick=()=>{ (e.ant.placa||[]).forEach(([k])=>{ if(!(e.conf[k]||{}).s) set(k,'C'); }); saveCur(); const y=window.scrollY; render(); window.scrollTo(0,y); };
+  }
+  (function(){ if(document.getElementById('ant-css')) return; const st=document.createElement('style'); st.id='ant-css'; st.textContent=`
+.ant .aviso{background:#FFF6D6;border:1px solid #F4B400;border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:8px}
+.ant .pc{border-top:1px solid #E6E9EF;padding:7px 0}.ant .pc .pl{display:flex;justify-content:space-between;gap:8px;font-size:13px}.ant .pc .pl span{color:#6B7385}
+.ant .pc .seg{margin:5px 0 0}.ant .pc input{display:none;margin-top:5px}.ant .pc.dv input{display:block}.ant .pc.dv .pl b{color:#C62828;text-decoration:line-through}
+.ant .ae{border-top:1px solid #E6E9EF;padding:6px 0;font-size:13px}.ant .av{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:3px}.ant .av span{color:#6B7385}
+.ant summary{cursor:pointer;color:#0A1733;padding:4px 0}.sehd{display:flex;justify-content:space-between;align-items:center;margin:12px 2px 4px;font-weight:bold;color:#0A1733}`; document.head.appendChild(st); })();
   function photoIds(e){ const X=(TIPOS[e.tipo]||{}).ext; return [...(e.pantes||[]),...(e.pdepois||[]),...(e.photos||[]),...Object.values(e.items||{}).flatMap(it=>it.photos||[]),...((X&&X.slots)||[]).flatMap(s=>e[s]||[])]; }
   function eqTitle(e){ const T=TIPOS[e.tipo]; return (e.d.tag||T.nome); }
   /* v4.7 – utilidades do PDF */
@@ -110,15 +148,21 @@ function criarModuloChecklist(cfg){
     const grupos=cfg.grupos||[['',''] ];
     const lista=(eqs)=>`<div class="list">${eqs.map(e=>{ const r=equipResult(e); const i=CUR.items.indexOf(e)+1; const T=TIPOS[e.tipo];
       return `<div class="it" data-e="${e.id}"><div style="font-size:20px">${T.icone}</div><div style="flex:1"><div class="t">${i}. ${esc(eqTitle(e))}</div>
-      <div class="s">${e.d.tag?esc(T.nome)+' · ':''}${e.d.local?esc(e.d.local)+' · ':''}${r.done}/${r.total} itens${r.ens.prev?' · ensaios '+r.ens.feitos+'/'+r.ens.prev:''}${r.ncs.length?' · '+r.ncs.length+' NC':''}</div></div><span class="pill p-${r.k}">${r.curto}</span></div>`;}).join('')}</div>`;
-    const porGrupo=cfg.grupos?grupos.map(([g,gn])=>{ const eqs=CUR.items.filter(e=>TIPOS[e.tipo].grupo===g); if(!eqs.length) return ''; return `<div class="note" style="margin:6px 2px 4px;font-weight:bold">${gn}</div>`+lista(eqs); }).join(''):lista(CUR.items);
+      <div class="s">${e.d.tag?esc(T.nome)+' · ':''}${e.d.local&&!e.se?esc(e.d.local)+' · ':''}${r.done}/${r.total} itens${(()=>{ const c=confStatus(e); return c?' · placa '+c.feitos+'/'+c.tot+(c.dv?' ('+c.dv+' diverg.)':''):''; })()}${r.ens.prev?' · ensaios '+r.ens.feitos+'/'+r.ens.prev:''}${r.ncs.length?' · '+r.ncs.length+' NC':''}</div></div><span class="pill p-${r.k}">${r.curto}</span></div>`;}).join('')}</div>`;
+    const porSE=()=>ordemSE(CUR.items).map(se=>{ const eqs=CUR.items.filter(e=>(e.se||'')===se); const rs=eqs.map(e=>equipResult(e));
+      const ok=rs.filter(r=>r.done===r.total&&(!r.ens.prev||r.ens.feitos===r.ens.prev)).length;
+      return `<div class="sehd"><span>🏭 ${esc(se||'Sem subestação')}</span><span class="note">${ok}/${eqs.length} concluídos</span></div>`+lista(eqs); }).join('');
+    const porGrupo=temSE()?porSE():cfg.grupos?grupos.map(([g,gn])=>{ const eqs=CUR.items.filter(e=>TIPOS[e.tipo].grupo===g); if(!eqs.length) return ''; return `<div class="note" style="margin:6px 2px 4px;font-weight:bold">${gn}</div>`+lista(eqs); }).join(''):lista(CUR.items);
     $('#app').innerHTML = storageBanner() + `<div class="row" style="margin-bottom:8px"><button id="back">‹ Trabalhos</button></div>
     ${cfg.jobFields(h)}
     <div class="sec">${INPcap} (${CUR.items.length})</div>
+    ${cfg.importar&&window.importarAnterior?`<div class="row" style="margin-bottom:8px"><button class="btn ghost" id="impant">📥 Importar manutenção anterior</button>${CUR.items.length&&window.exportarAnterior?`<button class="btn ghost" id="expant">📤 Exportar para a próxima manutenção</button>`:''}</div>`:''}
     ${porGrupo || `<div class="empty">Nenhum ${IN} cadastrado.</div>`}
     `+jobFooter();
     document.querySelectorAll('.hdr').forEach(el=>bindFields(el,h));
     bindJobFooter();
+    if($('#impant')) $('#impant').onclick=()=>window.importarAnterior({novoItem,TIPOS,IN,INP});
+    if($('#expant')) $('#expant').onclick=()=>window.exportarAnterior({TIPOS,medsDe,ensOff,equipResult,comMeds,ordemSE});
     document.querySelectorAll('[data-e]').forEach(el=>el.onclick=()=>{ ITEM=CUR.items.find(e=>e.id===el.dataset.e); go('item'); });
     setBar(`<button class="btn" id="adde">+ Adicionar ${IN}</button><button class="btn gold" id="pdf">Gerar relatório</button>`);
     $('#adde').onclick=()=>{ if(TIPOS_ORD.length===1){ ITEM=novoItem(TIPOS_ORD[0]); CUR.items.push(ITEM); saveCur(); go('item'); } else escolherTipo(); };
@@ -147,7 +191,8 @@ function criarModuloChecklist(cfg){
       ${cfg.semPlaca?'':`${field('fab','Fabricante',d)}${field('modelo','Modelo / tipo',d)}
       ${field('serie','Nº de série',d)}${field('ano','Ano de fabricação',d)}`}
       ${(T.campos||[]).map(campo).join('')}
-    </div></div>
+    </div>${e.se?`<div class="note" style="margin-top:6px">🏭 Subestação: <b>${esc(e.se)}</b></div>`:''}</div>
+    ${antHTML(e)}
     <div class="sec">Checklist de inspeção</div>
     <div class="grp" style="border:none;background:none">${T.items.map(it=>{ const r=e.items[it[0]]||{}; const show=r.s==='A'||r.s==='NC';
       return `<div class="item card" style="margin-bottom:8px" data-it="${it[0]}"><div class="q">${esc(it[1])}</div><div class="ref">Ref.: ${esc(it[2])} · severidade padrão ${it[3]}</div>
@@ -160,7 +205,7 @@ function criarModuloChecklist(cfg){
     ${meds.length?`<div class="sec">Medições e ensaios</div>
     <div class="card" id="mm"><div class="note" style="margin-bottom:2px">Desmarque <b>Realizar</b> nos ensaios que não serão feitos neste ${IN}. Eles saem da avaliação e aparecem no relatório como "não realizados".</div>
     ${meds.map(g=>{ const gid=gidOf(g), off=ensOff(e,g), pt=porTxt(e,g);
-      const mf=(f)=>Array.isArray(f[2])?sel(f[0],f[1],e.m,f[2].map(o=>[o,o||'—'])):field(f[0],f[1],e.m,'text','',f[2]==='txt'?'':DEC);
+      const mf=(f)=>Array.isArray(f[2])?sel(f[0],f[1],e.m,f[2].map(o=>[o,o||'—'])):field(f[0],f[1]+(refAnt(e,f[0])?` <span class="note">· anterior: ${esc(refAnt(e,f[0]))}</span>`:''),e.m,'text',refAnt(e,f[0])?'Anterior: '+esc(refAnt(e,f[0])):'',f[2]==='txt'?'':DEC);
       return `<div class="ens ${off?'off':''}" data-g="${gid}"><div class="eh"><b>${esc(g.g)}</b><label class="tg"><input type="checkbox" data-gon="${gid}" ${off?'':'checked'}> Realizar</label></div>
       <div class="eb"><div class="grid">${g.f.map(mf).join('')}</div><div class="note">${esc(g.note||'')}</div><div class="por" data-por="${gid}">${pt?'Registrado por '+esc(pt):''}</div></div>
       <div class="em"><input data-gmot="${gid}" value="${esc(off?((e.ensOff||{})[gid]||''):'')}" placeholder="${esc(naAuto(e,g)?(g.naMotivo||'Não se aplica')+' (automático)':'Motivo (opcional) – ex.: não contratado, equipamento energizado')}"></div></div>`; }).join('')}
@@ -228,6 +273,7 @@ function criarModuloChecklist(cfg){
     ['pantes','pdepois','photos'].concat(T.ext&&comMeds?(T.ext.slots||[]):[]).forEach(s=>{ if(!e[s]) e[s]=[]; drawSlot(s); });
     if(window.lerPlacaBind) lerPlacaBind(e,T,()=>drawSlot('photos'));
     if(T.ext&&comMeds) T.ext.bind(e,refreshCalc);
+    antBind(e,refreshCalc);
     T.items.forEach(it=>{ if((e.items[it[0]]||{}).photos?.length) drawSlot('item:'+it[0]); });
     refreshCalc();
     setBar(`<button class="btn" id="nx">Próximo ${IN}</button><button class="btn gold" id="pdf2">Gerar relatório</button>`);
@@ -262,7 +308,7 @@ function criarModuloChecklist(cfg){
     const h=CUR.h; const K=pdfKit(h); const {doc,W,H,M,INK,band,sec,para,bul,ensure,TOC}=K;
     /* v4.7: nenhuma linha de tabela é partida entre duas páginas */
     const tbl=o=>K.tbl(Object.assign({rowPageBreak:'avoid'},o));
-    const eqs=CUR.items, res=eqs.map(e=>equipResult(e,h));
+    const eqs=temSE()?ordemSE(CUR.items).flatMap(se=>CUR.items.filter(e=>(e.se||'')===se)):CUR.items, res=eqs.map(e=>equipResult(e,h));
     const cnt=k=>res.filter(r=>r.k===k).length;
     const eqName=eqNomePdf;
     const plano=montarPlano(eqs,res);
@@ -332,17 +378,20 @@ function criarModuloChecklist(cfg){
     if(limpa(h.obs)){ y=ensure(y,20); y=sec('Observações gerais',y); y=para(limpa(h.obs),y); }
 
     /* fichas */
-    const fichaSec=K.nextSec(); let fichaTocDone=false, nf=0;
+    const fichaSec=K.nextSec(); let fichaTocDone=false, nf=0, seAtual=null, nse=0; const comSE=eqs.some(e=>e.se);
     for(let i=0;i<eqs.length;i++){
       const e=eqs[i], r=res[i], d=e.d, T=TIPOS[e.tipo];
       nf++; doc.addPage(); y=22;
       if(!fichaTocDone){ TOC.push({t:`${fichaSec}. Fichas – ${INP}`,p:doc.getNumberOfPages()}); fichaTocDone=true; }
+      /* v5.1: uma seção por subestação (trabalho com várias subestações) */
+      if(comSE&&(e.se||'')!==seAtual){ seAtual=e.se||''; nse++; nf=1; TOC.push({t:`${fichaSec}.${nse} ${seAtual||'Sem subestação'}`,p:doc.getNumberOfPages(),sub:true}); y=sec(`${fichaSec}.${nse} ${seAtual||'Sem subestação'}`,y); }
       /* v4.7: sem numeração dupla ("10.1 1. 1101A") nem tipo repetido quando o motor não tem TAG */
       const tagF=(d.tag||'').trim();
-      const ft=`${fichaSec}.${nf} ${tagF?tagF+' – '+T.nome:T.nome+' (sem TAG)'}`; TOC.push({t:ft,p:doc.getNumberOfPages(),sub:true});
+      const ft=`${fichaSec}.${comSE?nse+'.':''}${nf} ${tagF?tagF+' – '+T.nome:T.nome+' (sem TAG)'}`; if(!comSE) TOC.push({t:ft,p:doc.getNumberOfPages(),sub:true});
       y=band(ft,y);
       const ident=cfg.semPlaca?[[cfg.lblTag||'TAG',d.tag||'-',cfg.lblLocal||'Localização',d.local||'-']]   /* v4.9: módulos sem placa (ex.: poda do pátio) */
         :[['TAG',d.tag||'-',cfg.lblLocal||'Localização',d.local||'-'],['Fabricante',d.fab||'-','Modelo',d.modelo||'-'],['Nº de série',d.serie||'-','Ano',d.ano||'-']];
+      if(e.se&&!cfg.semPlaca&&(d.local||'')!==e.se) ident.unshift(['Subestação',e.se,'','']);
       const ex=(T.campos||[]).map(c=>[c[1],d[c[0]]||'-']); for(let k=0;k<ex.length;k+=2){ ident.push([ex[k][0],ex[k][1],ex[k+1]?ex[k+1][0]:'',ex[k+1]?ex[k+1][1]:'']); }
       y=tbl({startY:y, columnStyles:{0:{fontStyle:'bold',fillColor:C_BG,textColor:C_NAVY,cellWidth:40},2:{fontStyle:'bold',fillColor:C_BG,textColor:C_NAVY,cellWidth:40}}, body:ident, styles:{fontSize:8,cellPadding:1.5,lineColor:C_LINE,lineWidth:.2,textColor:INK}})-1;
       /* v4.7: faixa de classificação sem cortar o texto (antes: .slice(0,105)) – reduz a fonte e, se preciso, quebra em 2 linhas */
@@ -354,6 +403,12 @@ function criarModuloChecklist(cfg){
         lns.forEach((l,k)=>doc.text(l,M+3,y+2.3+lh*0.82+k*lh+(bh-4.6-lns.length*lh)/2));
         doc.setTextColor(...INK); y+=bh+4; }
       if(r.manual&&e.just) y=para('Justificativa da classificação: '+e.just,y,{size:8.5});
+      /* v5.1: conferência dos dados de placa com o relatório anterior */
+      if(e.ant&&(e.ant.placa||[]).length){ const c=e.conf||{}; const dv=e.ant.placa.filter(([k])=>(c[k]||{}).s==='D'); const nao=e.ant.placa.filter(([k])=>!(c[k]||{}).s);
+        y=ensure(y,14);
+        if(dv.length){ y=tbl({startY:y, head:[['Dado de placa divergente','Relatório anterior','Encontrado em campo']], body:dv.map(([k,v])=>[k,v,(c[k]||{}).v||'Divergente (sem valor anotado)']),
+            styles:{fontSize:7.6,cellPadding:1.3,lineColor:C_LINE,lineWidth:.2,textColor:INK}, columnStyles:{0:{cellWidth:60,fontStyle:'bold'},2:{textColor:C_RES.nc,fontStyle:'bold'}}}); }
+        y=para(`Dados de placa conferidos com ${e.ant.fonte||'o relatório anterior'}: ${e.ant.placa.length-nao.length-dv.length} confere(m)${dv.length?', '+dv.length+' divergente(s)':''}${nao.length?', '+nao.length+' não conferido(s)':''}.`,y,{size:8,italic:true,color:C_MUT}); }
       y=ensure(y,30);
       const chk=T.items.map(it=>{ const x=(e.items||{})[it[0]]||{}; const st=x.s||''; return [it[1], it[2], st?STATUS[st].label:'—', st==='NC'?(x.sev||it[3]):(st==='A'?'C':'—'), limpa(x.obs)]; });
       y=tbl({startY:y, head:[['Item de inspeção','Ref.','Situação','Sev.','Observação']], body:chk,
@@ -372,6 +427,10 @@ function criarModuloChecklist(cfg){
             didParseCell:c=>{ if(c.section==='body'&&c.column.index===3){ const st=r.meds[c.row.index].st; if(st) c.cell.styles.textColor=C_RES[st]; } }}); }
       }
       if(T.ext&&comMeds&&T.ext.pdf) y=await T.ext.pdf(K,e,y,h);
+      /* v5.1: valores da manutenção anterior, para comparação */
+      if(comMeds&&e.ant&&(e.ant.ensaios||[]).some(x=>(x.valores||[]).length)){ const rows=e.ant.ensaios.filter(x=>(x.valores||[]).length).map(x=>[x.ensaio,x.valores.map(v=>v.ponto+': '+v.valor).join('   '),x.resultado||'']);
+        y=ensure(y,24); y=tbl({startY:y, head:[[`Manutenção anterior (${e.ant.fonte||''}) – ensaio`,'Valores','Resultado']], body:rows,
+          styles:{fontSize:7.2,cellPadding:1.2,lineColor:C_LINE,lineWidth:.2,textColor:C_MUT}, columnStyles:{0:{cellWidth:62},2:{cellWidth:22,halign:'center'}}}); }
       const A=(e.pantes||[])[0], D=(e.pdepois||[])[0];
       /* v4.7: par lado a lado só quando há as duas fotos; com uma só, ela vai para a galeria (sem quadro "Sem imagem") */
       if(A&&D){ const cw=(W-2*M-6)/2, chh=64; y=ensure(y,chh+12); await K.foto(A,M,y,cw,chh,tx.antes); await K.foto(D,M+cw+6,y,cw,chh,tx.depois); y+=chh+9; }
@@ -497,7 +556,8 @@ function criarModuloChecklist(cfg){
     pdf:gerarPDF, excel:gerarExcel,
     pendencias:(x)=>{ const out=[]; (x.items||[]).forEach((e,i)=>{ const r=equipResult(e,x.h); const nm=`${i+1}. ${eqTitle(e)}`;
       if(r.done<r.total) out.push(`${nm}: checklist ${r.done}/${r.total}`);
-      if(r.ens.pend.length) out.push(`${nm}: sem resultado – ${r.ens.pend.map(g=>g.g).join('; ')}`); }); return out; },
+      if(r.ens.pend.length) out.push(`${nm}: sem resultado – ${r.ens.pend.map(g=>g.g).join('; ')}`);
+      const c=confStatus(e); if(c&&c.feitos<c.tot) out.push(`${nm}: dados de placa não conferidos (${c.feitos}/${c.tot})`); }); return out; },
   });
   return {TIPOS, equipResult};
 }
