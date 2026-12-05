@@ -161,7 +161,10 @@ function storageBanner(){
 }
 function datalists(){
   const u=(k)=>[...new Set(INSPS.map(x=>(x.h||{})[k]).filter(Boolean))].sort();
-  return `<datalist id="dl_cliente">${u('cliente').map(v=>`<option value="${esc(v)}">`).join('')}</datalist><datalist id="dl_local">${u('local').map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`;
+  /* v5.5: lista de clientes cadastrados + nomes já usados que não sejam variação de um cadastrado (evita sugerir erro de digitação) */
+  let cli=u('cliente'); if(window.CLIENTES){ const cad=CLIENTES.lista(), nk=new Set(cad.map(CLIENTES.norm));
+    cli=cad.concat(cli.filter(v=>!nk.has(CLIENTES.norm(v))&&!CLIENTES.parecidos(v).length)); }
+  return `<datalist id="dl_cliente">${cli.map(v=>`<option value="${esc(v)}">`).join('')}</datalist><datalist id="dl_local">${u('local').map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`;
 }
 function field(k,label,obj,type='text',ph='',extra=''){
   if(k==='cliente'&&!/list=/.test(extra)) extra+=' list="dl_cliente"'; if(k==='local'&&!/list=/.test(extra)) extra+=' list="dl_local"';
@@ -796,6 +799,7 @@ function bindContaBarra(){
 }
 
 </script>
+<script src="clientes.js"></script>
 <script src="mod-termo.js"></script>
 <script src="mod-checklist.js"></script>
 <script src="mod-se.js"></script>

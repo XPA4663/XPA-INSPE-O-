@@ -272,8 +272,15 @@ async function montarPDF(){
   const fname=`FSC_${slug(h.numero||'')}_${slug(h.cliente||'cliente')}_${h.data||''}.pdf`.replace(/__+/g,'_');
   return {blob:doc.output('blob'), fname, tot};
 }
+/* v5.5: confere o cliente com o cadastro antes de gerar / salvar (evita pasta duplicada no Drive) */
+async function clienteOk(){
+  if(!window.CLIENTES) return true; const job=CUR, h=job.h; const r=await CLIENTES.conferir(h.cliente);
+  if(r===null){ toast('Corrija o nome do cliente.'); return false; }
+  if(r!==h.cliente){ h.cliente=r; if(CUR===job){ saveCur(); if(VIEW==='job') vJob(); } }
+  return true;
+}
 async function gerarPDF(){
-  if(!pdfPronto()) return; const h=CUR.h; toast('Gerando folha...');
+  if(!pdfPronto()) return; if(!(await clienteOk())) return; const h=CUR.h; toast('Gerando folha...');
   const {blob,fname,tot}=await montarPDF();
   window.XPA_PDF_INFO={h, titulo:'Folha de Serviço de Campo', arquivo:fname, painel:window.__XPA_PAINEL||null}; window.__XPA_PAINEL=null;
   if(driveAuto()&&online()) salvarNoDrive(blob,fname);
@@ -310,6 +317,10 @@ async function pasta(tok,nome,pai){
   const q=`name='${qs(nome)}' and mimeType='${DRV_FOLDER}' and trashed=false`+(pai?` and '${pai}' in parents`:` and 'root' in parents`);
   const l=await drv(tok,`${DRV_API}?q=${encodeURIComponent(q)}&fields=files(id,name)&spaces=drive`);
   if(l.files&&l.files.length) return l.files[0].id;
+  if(pai&&window.CLIENTES){ /* v5.5: pasta já existente com o mesmo nome, só com maiúscula/acento diferente */
+    const q2=`mimeType='${DRV_FOLDER}' and trashed=false and '${pai}' in parents`;
+    const l2=await drv(tok,`${DRV_API}?q=${encodeURIComponent(q2)}&fields=files(id,name)&spaces=drive&pageSize=200`);
+    const f=(l2.files||[]).find(x=>CLIENTES.norm(x.name)===CLIENTES.norm(nome)); if(f) return f.id; }
   const c=await drv(tok,DRV_API+'?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nome,mimeType:DRV_FOLDER,parents:[pai||'root']})});
   return c.id;
 }
@@ -334,7 +345,7 @@ async function salvarNoDrive(blob,fname){
     return false; }
 }
 async function driveManual(){
-  if(!pdfPronto()) return; const {blob,fname}=await montarPDF(); await salvarNoDrive(blob,fname);
+  if(!pdfPronto()) return; if(!(await clienteOk())) return; const {blob,fname}=await montarPDF(); await salvarNoDrive(blob,fname);
 }
 function driveOpcoes(){
   let conta=''; try{ conta=localStorage.getItem('xpa-drive-conta')||''; }catch(e){}

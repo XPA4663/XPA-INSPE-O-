@@ -1,3 +1,27 @@
+XPA Inspeções – v5.5 (05/12/2026) · Lista de clientes
+=====================================================
+Feito sobre a v5.4 do GitHub. Não mexe no site.
+
+ARQUIVOS (enviar no GitHub):
+  clientes.js  NOVO – cadastro de clientes e conferência do nome
+  index.html   carrega clientes.js; o campo Cliente sugere a lista de clientes
+  mod-fsc.js   confere o cliente antes de gerar a folha / salvar no Drive
+  sw.js        VERSION = xpa-inspecoes-v5.5 e clientes.js na lista offline
+
+COMO FUNCIONA
+  - O campo Cliente (todos os módulos) mostra a lista de clientes da XPA ao tocar/digitar.
+  - Ao sair do campo, se o nome parecer erro de digitação de um cliente da lista
+    (ex.: "Libbs Famacêutica"), o app pergunta "Você quis dizer Libbs Farmacêutica?".
+    Diferença só de maiúscula/acento é corrigida sozinha para a grafia da lista.
+  - Cliente novo: o app pergunta se quer cadastrar (fica guardado neste celular).
+  - Na folha de serviço de campo, a conferência roda de novo ao gerar o PDF e ao salvar no Drive.
+  - No Drive, se já existir a pasta do cliente com maiúscula/acento diferente, o app usa essa pasta.
+
+PARA MUDAR A LISTA FIXA (vale para todos os celulares)
+  Edite CLIENTES_FIXOS no início do clientes.js, suba no GitHub e aumente a VERSION do sw.js.
+
+
+----- versão anterior -----
 XPA Inspeções – v5.4 (05/12/2026) · Folha de serviço de campo
 ==============================================================
 Feito sobre a v5.3 do GitHub. Não mexe no site.
