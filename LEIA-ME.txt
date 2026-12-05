@@ -1,3 +1,40 @@
+XPA Inspeções – v5.4 (05/12/2026) · Folha de serviço de campo
+==============================================================
+Feito sobre a v5.3 do GitHub. Não mexe no site.
+
+ARQUIVOS (enviar no GitHub):
+  mod-fsc.js   NOVO – módulo "Folha de serviço de campo"
+  index.html   carrega mod-fsc.js
+  sw.js        VERSION = xpa-inspecoes-v5.4 e mod-fsc.js na lista offline
+
+COMO USAR (técnico, no celular)
+  1. Novo trabalho > ✍️ Folha de serviço de campo.
+  2. Dados do serviço: cliente, local, serviço, proposta e revisão, pedido, data, PT, equipe e contato técnico do cliente.
+  3. Equipamentos atendidos: "+ Equipamento" ou "Colar lista de TAGs" (uma por linha; descrição depois de ";").
+     Toque em "Executado?" para marcar cada um.
+  4. Escopo: "Carregar modelo" (ex.: corretiva em disjuntores MT – banho de prata) ou "Colar escopo da proposta"
+     (uma atividade por linha). Marque Sim / Não / N/A em cada atividade; "Tudo Sim" marca as que estiverem em branco.
+     "Salvar como modelo" guarda o escopo neste aparelho para os próximos serviços.
+  5. Observações e assinaturas na tela (responsável XPA e cliente).
+  6. "Gerar folha (PDF)": uma página A4 no padrão XPA, sem capa. Compartilhar / baixar / publicar como nos outros módulos.
+
+SALVAR NO GOOGLE DRIVE POR CLIENTE (botão "☁️ Drive")
+  - A folha vai para  Folha de Serviço de Campo / <nome do cliente>  no Drive da conta Google escolhida.
+    A pasta do cliente é criada na primeira vez; gerar a folha de novo substitui o arquivo (não duplica).
+  - Na primeira vez abre a janela do Google para escolher a conta e liberar o acesso ao Drive.
+    O app só enxerga as pastas e arquivos que ele mesmo criou (permissão "drive.file").
+  - Marque "Salvar no Drive sempre que gerar a folha" para enviar automaticamente a cada PDF.
+  - Use sempre o mesmo nome de cliente (o campo sugere os já usados) para não abrir pastas diferentes.
+
+CONFIGURAÇÃO ÚNICA (Magidiel, no computador) – sem isso o botão do Drive dá erro
+  1. Firebase console (projeto xpa-inspecoes) > Authentication > Sign-in method > Google > Ativar > Salvar.
+  2. Authentication > Settings > Domínios autorizados: confira se "xpa4663.github.io" está na lista (senão, adicione).
+  3. console.cloud.google.com (mesmo projeto xpa-inspecoes) > APIs e serviços > Biblioteca > "Google Drive API" > Ativar.
+  4. Se ao entrar aparecer "acesso bloqueado / app em teste": APIs e serviços > Tela de consentimento OAuth >
+     Status de publicação > "Publicar app" (ou adicione as contas como usuários de teste).
+
+
+----- versão anterior -----
 XPA Inspeções – v5.3 (02/12/2026) · TC/TP por unidade e desenhos dos ensaios
 =============================================================================
 Inclui tudo da v5.1 e v5.2. Não mexe no site.

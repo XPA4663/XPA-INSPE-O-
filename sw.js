@@ -1,6 +1,6 @@
 /* XPA · Inspeções — service worker (funcionamento offline)
    Para publicar uma nova versão do app, altere o número em VERSION. */
-const VERSION = 'xpa-inspecoes-v5.3';
+const VERSION = 'xpa-inspecoes-v5.4';
 
 const LOCAL = [
   './',
@@ -17,6 +17,7 @@ const LOCAL = [
   './mod-visita.js',
   './mod-poda.js',
   './mod-rdo.js',
+  './mod-fsc.js',
   './mod-vlf.js',
   './mod-epi.js',
   './mod-proposta.js',
