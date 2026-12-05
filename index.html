@@ -776,8 +776,8 @@ function telaLogin(msg){
     <label>Senha</label><input type="password" id="lg_senha" autocomplete="current-password">
     <div id="lg_err" class="note" style="color:#C62828;min-height:16px;margin-top:4px"></div>
     <button class="btn gold" id="lg_ok" style="width:100%;margin-top:6px">Entrar</button>
-    <div class="row" style="justify-content:space-between;margin-top:10px"><button id="lg_esq">Esqueci a senha</button><button id="lg_sem">Usar sem conta</button></div>
-    <div class="note" style="margin-top:10px">Sem conta: os dados ficam apenas neste aparelho. Para criar usuários, o administrador usa o console do Firebase.</div>
+    <div class="row" style="justify-content:flex-start;margin-top:10px"><button id="lg_esq">Esqueci a senha</button></div>
+    <div class="note" style="margin-top:10px">Acesso somente para usuários cadastrados pela XPA. Sem conta? Fale com o administrador. O primeiro acesso em cada aparelho precisa de internet.</div>
   </div>`;
   const go_=async()=>{ const em=$('#lg_email').value.trim(), sn=$('#lg_senha').value; if(!em||!sn){ $('#lg_err').textContent='Informe e-mail e senha.'; return; }
     $('#lg_ok').disabled=true; $('#lg_err').textContent='';
@@ -786,19 +786,22 @@ function telaLogin(msg){
   $('#lg_ok').onclick=go_; $('#lg_senha').onkeydown=(e)=>{ if(e.key==='Enter') go_(); };
   $('#lg_esq').onclick=async()=>{ const em=$('#lg_email').value.trim(); if(!em){ $('#lg_err').textContent='Digite o e-mail para receber o link de redefinição.'; return; }
     try{ await AUTH.sendPasswordResetEmail(em); toast('E-mail de redefinição enviado para '+em); }catch(e){ $('#lg_err').textContent=erroAuth(e); } };
-  $('#lg_sem').onclick=()=>{ sessionStorage.setItem(SEMCONTA,'1'); iniciar(); };
 }
 function contaBarra(){
   if(!FBCFG) return '';
-  if(FBUSER) return `<div class="note" style="display:flex;justify-content:space-between;align-items:center;margin:0 0 8px">👤 ${esc(FBUSER.email||'')}<button id="lg_sair" style="font-size:12px;padding:4px 10px">Sair</button></div>`;
-  return `<div class="note" style="display:flex;justify-content:space-between;align-items:center;margin:0 0 8px">Usando sem conta (dados só neste aparelho)<button id="lg_entrar" style="font-size:12px;padding:4px 10px">Entrar</button></div>`;
+  const cfgB='<button id="lg_cfg" style="font-size:12px;padding:4px 10px">⚙️ Configurações</button>'; /* v5.9 */
+  if(FBUSER) return `<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin:0 0 8px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">👤 ${esc(FBUSER.email||'')}</span><span style="display:flex;gap:6px;flex:0 0 auto">${cfgB}<button id="lg_sair" style="font-size:12px;padding:4px 10px">Sair</button></span></div>`;
+  return `<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin:0 0 8px"><span>📴 Sem internet: trabalhos salvos neste aparelho</span><span style="display:flex;gap:6px;flex:0 0 auto">${cfgB}<button id="lg_entrar" style="font-size:12px;padding:4px 10px">Reconectar</button></span></div>`;
 }
 function bindContaBarra(){
-  const s=$('#lg_sair'); if(s) s.onclick=()=>confirmBox('Sair da conta? Os trabalhos já sincronizados continuam na nuvem; os pendentes de envio ficam neste aparelho até o próximo login.', async()=>{ try{ await AUTH.signOut(); }catch(e){} sessionStorage.removeItem(SEMCONTA); location.reload(); });
+  const c=$('#lg_cfg'); if(c) c.onclick=()=>{ if(window.abrirConfiguracoes) abrirConfiguracoes(); };
+  const s=$('#lg_sair'); if(s) s.onclick=()=>confirmBox('Sair da conta? Os trabalhos já sincronizados continuam na nuvem; os pendentes de envio ficam neste aparelho até o próximo login.', async()=>{ try{ await AUTH.signOut(); }catch(e){} sessionStorage.removeItem(SEMCONTA); try{ localStorage.removeItem('xpa_last_uid'); }catch(e){} location.reload(); });
   const e=$('#lg_entrar'); if(e) e.onclick=()=>{ sessionStorage.removeItem(SEMCONTA); location.reload(); };
 }
 
 </script>
+<script src="migracao.js"></script>
+<script src="config-app.js"></script>
 <script src="clientes.js"></script>
 <script src="mod-termo.js"></script>
 <script src="mod-checklist.js"></script>
@@ -854,10 +857,15 @@ async function iniciar(){
       AUTH=firebase.auth();
       if(!FBUSER) FBUSER=await new Promise(res=>{ const un=AUTH.onAuthStateChanged(u=>{ un(); res(u); },()=>res(null)); setTimeout(()=>res(AUTH.currentUser),6000); });
       if(!window._xpaAuthL){ window._xpaAuthL=1; AUTH.onAuthStateChanged(u=>{ if(u&&!FBUSER){ FBUSER=u; iniciar(); } }); }
-      if(!FBUSER && !sessionStorage.getItem(SEMCONTA)){ telaLogin(online()?'':'Sem internet: para entrar é preciso conexão. Você pode usar sem conta por enquanto.'); return; }
-      if(FBUSER){ DB=firebase.firestore(); UID=FBUSER.uid; }
-    }catch(e){ DIAG.erro=String(e&&e.message||e); }
-  } else if(FBCFG && !window.firebase){ DIAG.erro='Biblioteca do Firebase não carregou (sem internet no primeiro acesso?)'; toast('Login indisponível sem internet no primeiro acesso. Usando o aparelho.'); }
+      /* v5.7: login obrigatório (sem a opção "usar sem conta") */
+      if(!FBUSER){ telaLogin(online()?'':'Sem internet: para entrar é preciso conexão.'); return; }
+      DB=firebase.firestore(); UID=FBUSER.uid; try{ localStorage.setItem('xpa_last_uid',UID); }catch(e){}
+    }catch(e){ DIAG.erro=String(e&&e.message||e); const lu=localStorage.getItem('xpa_last_uid'); if(!UID&&lu){ UID=lu; } else if(!UID){ telaLogin('Não foi possível verificar o login. Tente de novo com internet.'); return; } }
+  } else if(FBCFG && !window.firebase){ DIAG.erro='Biblioteca do Firebase não carregou (sem internet?)';
+    /* v5.7: sem a biblioteca de login (sem internet), só abre para quem já entrou neste aparelho – trabalhos salvos aqui, sem nuvem */
+    const lu=localStorage.getItem('xpa_last_uid');
+    if(!lu){ $('#app').innerHTML='<div class="card" style="max-width:420px;margin:18px auto"><b style="color:var(--navy)">Sem internet</b><p class="note">O primeiro acesso neste aparelho precisa de internet para entrar com o e-mail e a senha da XPA. Conecte-se e abra o app de novo.</p></div>'; setBar(''); return; }
+    UID=lu; toast('Sem internet: usando os trabalhos salvos neste aparelho.'); }
   else {
     DIAG.runtime = window.claude ? 'sim' : 'não';
     try{ if(window.claude) [DB,user,dl]=await Promise.all([window.claude.use('db'), window.claude.use('user'), window.claude.use('downloads')]); }catch(e){ DIAG.erro=String(e&&e.message||e); }

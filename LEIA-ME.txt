@@ -1,3 +1,76 @@
+XPA Inspeções – v5.9 (05/12/2026) · Tela de Configurações
+==========================================================
+Feito sobre a v5.8 (já na Locaweb). Enviar para a pasta /app da Locaweb (substituir):
+  config-app.js  NOVO – tela "⚙️ Configurações"
+  index.html     botão "⚙️ Configurações" na tela inicial, ao lado do e-mail
+  sw.js          VERSION = xpa-inspecoes-v5.9 e config-app.js na lista offline
+  LEIA-ME.txt
+(Se ainda for subir no GitHub, envie estes mesmos arquivos lá também.)
+
+NA TELA DE CONFIGURAÇÕES
+  - Conta e situação da sincronização (itens pendentes de envio).
+  - Seu nome nos relatórios de equipe.
+  - Chave do app (Área do Cliente / leitura de placa): ver se está configurada, trocar e testar.
+  - Google Drive: conta usada, trocar conta, salvar automaticamente a folha de serviço.
+  - Clientes e modelos de escopo salvos neste aparelho (remover os que não usa).
+  - Versão do app e botão "Procurar atualização".
+
+
+XPA Inspeções – v5.8 (05/12/2026) · App no site da XPA (www.xpaengenharia.com.br/app)
+=====================================================================================
+Inclui v5.5 (clientes), v5.6 (unifilar) e v5.7 (login obrigatório). Pacote COMPLETO (todos os arquivos).
+
+NOVO ENDEREÇO: https://www.xpaengenharia.com.br/app/
+
+PASSO A PASSO (fazer nesta ordem, no computador)
+ 1. Firebase console (projeto xpa-inspecoes) > Authentication > Settings > Domínios autorizados >
+    Adicionar domínio: www.xpaengenharia.com.br  (e também xpaengenharia.com.br).
+ 2. console.cloud.google.com (projeto xpa-inspecoes) > APIs e serviços > Credenciais > clique na
+    "Browser key" / chave de API: se houver "Restrições de aplicativo > Referenciadores HTTP",
+    adicione  https://www.xpaengenharia.com.br/*  (se estiver "Nenhuma", não precisa mexer).
+ 3. Locaweb (Gerenciador de arquivos ou FTP), na pasta pública do site (a mesma onde está a pasta
+    "cliente"): criar a pasta  app  e enviar para dentro dela TODOS os arquivos do pacote,
+    inclusive o .htaccess (arquivo oculto – no FTP, ative "mostrar arquivos ocultos").
+ 4. Área do Cliente: no config.php, em 'api_origens', acrescentar  https://www.xpaengenharia.com.br
+    (o app fica no mesmo site, mas não custa deixar explícito).
+    Se o painel de revisão tiver link para o app (…github.io…?revisar=), trocar por
+    https://www.xpaengenharia.com.br/app/?revisar=
+ 5. Teste no seu celular: abrir https://www.xpaengenharia.com.br/app/ > entrar > criar um trabalho >
+    gerar PDF > salvar no Drive (FSC) > ler placa > publicar na Área do Cliente.
+    Instalar o atalho: Chrome > ⋮ > Instalar app (iPhone: Safari > Compartilhar > Tela de Início).
+ 6. Só depois do teste OK: enviar os MESMOS arquivos para o GitHub (substituindo os antigos).
+    No endereço antigo aparece a faixa "O app mudou de endereço"; o botão só libera quando tudo
+    estiver sincronizado e leva as configurações do aparelho (chave do app, seu nome, modelos de
+    escopo, clientes cadastrados, conta do Drive) para o endereço novo. Depois é só entrar com e-mail
+    e senha: os trabalhos voltam pela nuvem. Apagar o atalho antigo da tela do celular.
+ 7. Quando todos estiverem no endereço novo (1–2 semanas): GitHub > Settings > General >
+    Change visibility > Private. Isso desliga o endereço antigo (o GitHub Pages gratuito não
+    funciona em repositório privado). O repositório fica só como cópia de segurança.
+
+DAQUI PARA FRENTE: cada atualização vai para a pasta /app da Locaweb (e, se quiser, para o GitHub
+como backup). Sempre trocar o número da VERSION no sw.js – senão os celulares não atualizam.
+
+Funcionários novos: cadastrar o e-mail no Firebase (Authentication > Users > Add user) e mandar o link
+https://www.xpaengenharia.com.br/app/ . A chave do app (Área do Cliente / leitura de placa) é
+configurada no celular de cada um.
+
+
+XPA Inspeções – v5.7 (05/12/2026) · Login obrigatório
+======================================================
+Inclui a v5.6 (unifilar) e a v5.5 (lista de clientes). Feito sobre a v5.4 do GitHub.
+
+ARQUIVOS (enviar no GitHub): index.html, sw.js, mod-unifilar.js, clientes.js, mod-fsc.js, LEIA-ME.txt
+
+O QUE MUDA
+  - Saiu o botão "Usar sem conta": o app só abre com e-mail e senha cadastrados no Firebase.
+  - O primeiro acesso em cada celular precisa de internet. Depois disso o app abre sem internet
+    (a biblioteca de login agora fica guardada no aparelho) e os trabalhos sincronizam ao reconectar.
+  - "Sair" apaga o acesso offline daquele aparelho.
+  - Trabalhos antigos feitos "sem conta" no aparelho passam para a conta no primeiro login.
+  - Criar usuário: Firebase console > Authentication > Users > Add user (e-mail e senha provisória).
+    Desligar acesso: Authentication > Users > ⋮ > Disable account.
+
+
 XPA Inspeções – v5.6 (05/12/2026) · Levantamento para diagrama unifilar
 =========================================================================
 Inclui a v5.5 (lista de clientes). Feito sobre a v5.4 do GitHub. Não mexe no site.
