@@ -1,3 +1,33 @@
+XPA Inspeções – v5.6 (05/12/2026) · Levantamento para diagrama unifilar
+=========================================================================
+Inclui a v5.5 (lista de clientes). Feito sobre a v5.4 do GitHub. Não mexe no site.
+
+ARQUIVOS (enviar no GitHub):
+  mod-unifilar.js  NOVO – módulo "Levantamento para diagrama unifilar"
+  clientes.js      NOVO (v5.5) – lista de clientes e conferência do nome
+  mod-fsc.js       (v5.5) confere o cliente antes de gerar a folha / salvar no Drive
+  index.html       carrega clientes.js e mod-unifilar.js
+  sw.js            VERSION = xpa-inspecoes-v5.6 e os arquivos novos na lista offline
+
+COMO USAR (no celular)
+  1. Novo trabalho > 🗺️ Levantamento para diagrama unifilar. Preencha os dados do levantamento.
+  2. "Começar pela entrada de energia" e vá descendo pela instalação, de montante para jusante:
+     em cada equipamento, "Ligar equipamento abaixo" (chave, disjuntor, TC, transformador, barramento…).
+     - Derivação neste ponto: TP, para-raios, relé ou medição (desenhados ao lado da linha).
+     - Outro equipamento no mesmo ponto: saída em paralelo (ex.: segundo alimentador).
+     - Barramento / painel: subestação AT, cubículos MT, QGBT, CCM, quadros. Em barramento de BT,
+       "Colar lista de circuitos" cria todas as saídas de uma vez (TAG ; Alimenta ; Corrente ; Cabo).
+     - "Ligado a" pode ser trocado a qualquer momento; "Mover para a esquerda/direita" muda a ordem no desenho.
+  3. Cada equipamento tem TAG, dados de placa (com "Ler placa"), cabo que chega, comprimento, observações e fotos.
+  4. O unifilar preliminar aparece na tela do trabalho e é atualizado na hora. Toque num símbolo para abrir o
+     equipamento. Quando o desenho fica largo, o app divide em folhas (Geral + uma por barramento),
+     com "continua na Folha N".
+  5. "Gerar relatório": PDF (identificação, metodologia, unifilar por folha, lista de equipamentos,
+     fotos, referências e ART) ou Excel (lista completa para desenhar o unifilar no escritório).
+
+OBS.: o desenho é um ESBOÇO para conferência; o unifilar definitivo continua sendo feito no padrão XPA.
+
+
 XPA Inspeções – v5.5 (05/12/2026) · Lista de clientes
 =====================================================
 Feito sobre a v5.4 do GitHub. Não mexe no site.
